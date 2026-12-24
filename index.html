@@ -256,33 +256,67 @@ html.no-native-cursor *::after {
 
 /* Placements share the directory heading and column width. */
 .profile-grid[hidden]{display:none}
+.placement-tools, .placement-mode, .placement-options {
+  display:flex;align-items:center;
+}
+.placement-tools {
+  justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:26px;
+  color:var(--secondary);font-size:14px;letter-spacing:-.01em;
+}
+#placement-label {margin-right:12px}
+.placement-options {
+  border:1px solid #404040;border-radius:7px;padding:3px;gap:2px;
+}
+.placement-options button {
+  background:none;border:0;border-radius:4px;padding:6px 16px;
+  line-height:20px;font-weight:550;color:#b5b5b5;
+}
+.placement-options button[aria-pressed="true"] {background:var(--text);color:var(--bg)}
+.placement-options button:focus-visible {outline-offset:3px}
+html:not(.no-native-cursor) .placement-options button {cursor:pointer}
 .placements-table {
   width:100%;border-collapse:collapse;table-layout:fixed;
   font-size:16px;line-height:1.4;letter-spacing:-.012em;text-align:left;
 }
 .placements-table th,.placements-table td {
-  padding:10px 0;vertical-align:middle;text-align:left;
+  padding:9px 0;vertical-align:middle;text-align:left;
   border-bottom:1px solid var(--vertex-divider);
 }
-.placements-table th:first-child {width:71%;padding-right:20px}
+.placements-table tr > :first-child:not([colspan]) {width:66%;padding-right:20px}
 .placements-table thead th {
-  color:var(--text);font-size:14px;font-weight:650;
-  padding-top:0;border-bottom-color:#535353;
+  color:#a8a8a8;font-size:13px;font-weight:550;
+  padding-top:0;border-bottom-color:#484848;
 }
-.placements-table tbody th {font-weight:500;text-wrap:balance}
-.placements-table td {color:var(--secondary)}
+.placements-table th[scope="rowgroup"] {
+  padding:30px 0 10px;font-size:21px;letter-spacing:-.024em;
+  font-weight:630;line-height:1.25;border-color:#414141;
+}
+.placements-table tbody:first-of-type th[scope="rowgroup"] {padding-top:18px}
+.placement-count {
+  margin-left:9px;color:var(--muted);font-size:14px;letter-spacing:0;
+  font-weight:450;font-variant-numeric:tabular-nums;
+}
+.placements-table th[scope="row"] {font-weight:500;text-wrap:balance}
+.placements-table td {color:var(--secondary);text-wrap:balance}
 @media (hover:hover) {
-  .placements-table tbody tr:hover {background:#1c1c1c}
+  .placements-table tr.placement:hover {background:#1c1c1c}
+  .placement-options button[aria-pressed="false"]:hover {background:#292929;color:var(--text)}
 }
 @media (max-width:760px) {
   .placements-table {font-size:15px}
-  .placements-table th:first-child {width:63%}
+  .placements-table tr > :first-child:not([colspan]) {width:60%}
+  .placement-options button {padding:9px 15px}
 }
-@media (max-width:530px) {
+@media (max-width:540px) {
+  .placement-tools {flex-direction:column;gap:0;margin-bottom:21px}
+  .placement-mode {width:100%;justify-content:space-between;margin-top:14px}
+  .placement-options button {padding:9px 19px}
   .placements-table {font-size:14px}
-  .placements-table th:first-child {width:57%;padding-right:12px}
+  .placements-table tr > :first-child:not([colspan]) {width:55%;padding-right:10px}
   .placements-table td {font-size:13px}
-  .placements-table td,.placements-table th:last-child {text-align:right}
+  .placements-table td,.placements-table thead th:last-child {text-align:right}
+  .placements-table th[scope="rowgroup"] {font-size:18px;padding-top:24px}
+  .placement-count {font-size:13px;margin-left:7px}
 }
 
 /* Bundled fonts: Instrument Sans, Fraunces, Spectral, JetBrains Mono (Mono).
@@ -655,38 +689,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <section class="directory" aria-labelledby="directory-title" hidden>
       <h1 id="directory-title" tabindex="-1"></h1>
       <ul class="profile-grid"></ul>
-      <table class="placements-table" aria-labelledby="directory-title" hidden>
-        <thead>
-          <tr><th scope="col">Company</th><th scope="col">Location</th></tr>
-        </thead>
-        <tbody>
-          <!-- Each row represents one placement, including repeat employers. -->
-          <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
-          <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
-          <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
-          <tr><th scope="row">Susquehanna International Group</th><td>Chicago, IL</td></tr>
-          <tr><th scope="row">Millennium Management</th><td>New York City, NY</td></tr>
-          <tr><th scope="row">Jane Street</th><td>New York City, NY</td></tr>
-          <tr><th scope="row">Citadel Securities</th><td>New York City, NY</td></tr>
-          <tr><th scope="row">Hudson River Trading</th><td>New York City, NY</td></tr>
-          <tr><th scope="row">Tower Research Capital</th><td>Chicago, IL</td></tr>
-          <tr><th scope="row">Belvedere Trading</th><td>Chicago, IL</td></tr>
-          <tr><th scope="row">Old Mission</th><td>Chicago, IL</td></tr>
-          <tr><th scope="row">Optiver</th><td>Austin, TX</td></tr>
-          <tr><th scope="row">Advanced Micro Devices (AMD)</th><td>Santa Clara, CA</td></tr>
-          <tr><th scope="row">Advanced Micro Devices (AMD)</th><td>Boxborough, MA</td></tr>
-          <tr><th scope="row">Tenstorrent</th><td>Santa Clara, CA</td></tr>
-          <tr><th scope="row">NVIDIA</th><td>Santa Clara, CA</td></tr>
-          <tr><th scope="row">Salesforce</th><td>San Francisco, CA</td></tr>
-          <tr><th scope="row">Blue Origin</th><td>Austin, TX</td></tr>
-          <tr><th scope="row">Marvell Technology</th><td>Santa Clara, CA</td></tr>
-          <tr><th scope="row">Cisco</th><td>Maynard, MA</td></tr>
-          <tr><th scope="row">Apple</th><td>Santa Clara, CA</td></tr>
-          <tr><th scope="row">Microsoft</th><td>Redmond, WA</td></tr>
-          <tr><th scope="row">JPMorgan Chase</th><td>New York City, NY</td></tr>
-          <tr><th scope="row">Amazon Web Services</th><td>Redmond, WA</td></tr>
-        </tbody>
-      </table>
+      <div id="placements-view" hidden>
+        <div class="placement-tools">
+          <p id="placement-summary" role="status" aria-atomic="true"></p>
+          <div class="placement-mode">
+            <span id="placement-label">Group by</span>
+            <div class="placement-options" role="group" aria-labelledby="placement-label">
+              <button type="button" data-group-by="city" aria-pressed="true" aria-controls="placement-table">City</button>
+              <button type="button" data-group-by="industry" aria-pressed="false" aria-controls="placement-table">Industry</button>
+            </div>
+          </div>
+        </div>
+        <table class="placements-table" id="placement-table" aria-labelledby="directory-title" aria-describedby="placement-summary">
+          <thead>
+            <tr><th scope="col">Company</th><th scope="col" id="placement-detail">Industry</th></tr>
+          </thead>
+        </table>
+      </div>
     </section>
   </main>
 <script>const embeddedArtwork = {};
@@ -4097,7 +4116,7 @@ return modules;
   const directory = document.querySelector('.directory');
   const title = document.getElementById('directory-title');
   const profiles = directory.querySelector('.profile-grid');
-  const placements = directory.querySelector('.placements-table');
+  const placements = document.getElementById('placements-view');
   const navLinks = document.querySelectorAll('.site-nav a');
   const dropdown = document.querySelector('.members-dropdown');
   const trigger = document.getElementById('members-toggle');
@@ -4153,6 +4172,85 @@ return modules;
     if (link.hash === location.hash) showDirectory(true);
   });
 
+  // One entry per placement, including repeat employers. Fields are company, city, industry.
+  const placementRows = [
+    ['Susquehanna International Group', 'Bala-Cynwyd, PA', 'Quant Trading'],
+    ['Susquehanna International Group', 'Bala-Cynwyd, PA', 'Quant Trading'],
+    ['Susquehanna International Group', 'Bala-Cynwyd, PA', 'Quant Trading'],
+    ['Susquehanna International Group', 'Chicago, IL', 'Quant Trading'],
+    ['Millennium Management', 'New York City, NY', 'Banking & Investments'],
+    ['Jane Street', 'New York City, NY', 'Quant Trading'],
+    ['Citadel Securities', 'New York City, NY', 'Quant Trading'],
+    ['Hudson River Trading', 'New York City, NY', 'Quant Trading'],
+    ['Tower Research Capital', 'Chicago, IL', 'Quant Trading'],
+    ['Belvedere Trading', 'Chicago, IL', 'Quant Trading'],
+    ['Old Mission', 'Chicago, IL', 'Quant Trading'],
+    ['Optiver', 'Austin, TX', 'Quant Trading'],
+    ['Advanced Micro Devices (AMD)', 'Santa Clara, CA', 'Semiconductors'],
+    ['Advanced Micro Devices (AMD)', 'Boxborough, MA', 'Semiconductors'],
+    ['Tenstorrent', 'Santa Clara, CA', 'Semiconductors'],
+    ['NVIDIA', 'Santa Clara, CA', 'Semiconductors'],
+    ['Salesforce', 'San Francisco, CA', 'Software & Cloud'],
+    ['Blue Origin', 'Austin, TX', 'Aerospace'],
+    ['Marvell Technology', 'Santa Clara, CA', 'Semiconductors'],
+    ['Cisco', 'Maynard, MA', 'Hardware & Networking'],
+    ['Apple', 'Santa Clara, CA', 'Hardware & Networking'],
+    ['Microsoft', 'Redmond, WA', 'Software & Cloud'],
+    ['JPMorgan Chase', 'New York City, NY', 'Banking & Investments'],
+    ['Amazon', 'Santa Clara, CA', 'Software & Cloud'],
+    ['Amazon Web Services', 'Redmond, WA', 'Software & Cloud']
+  ];
+  const placementTable = document.getElementById('placement-table');
+  const groupButtons = placements.querySelectorAll('[data-group-by]');
+  const byName = new Intl.Collator('en');
+  function groupPlacements(mode) {
+    const byCity = mode === 'city';
+    const groups = new Map();
+    for (const [company, city, industry] of placementRows) {
+      const key = byCity ? city : industry;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({company, detail: byCity ? industry : city});
+    }
+    for (const button of groupButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.groupBy === mode));
+    }
+    document.getElementById('placement-detail').textContent = byCity ? 'Industry' : 'Location';
+    document.getElementById('placement-summary').textContent =
+      `${placementRows.length} placements across ${groups.size} ${byCity ? 'cities' : 'industries'}`;
+
+    // Largest groups first. Within each group keep the other dimension together.
+    const ordered = Array.from(groups).sort(([a, x], [b, y]) =>
+      y.length - x.length || byName.compare(a, b));
+    while (placementTable.tBodies.length) placementTable.tBodies[0].remove();
+    for (const [name, rows] of ordered) {
+      const body = placementTable.createTBody();
+      const heading = document.createElement('th');
+      heading.scope = 'rowgroup';
+      heading.colSpan = 2;
+      heading.textContent = name;
+      const count = document.createElement('span');
+      count.className = 'placement-count';
+      count.textContent = '(' + rows.length + ')';
+      heading.append(" ",count);
+      body.insertRow().append(heading);
+      rows.sort((a,b) => byName.compare(a.detail, b.detail) || byName.compare(a.company, b.company));
+      for (const {company, detail} of rows) {
+        const row = body.insertRow();
+        row.className = 'placement';
+        const employer = document.createElement('th');
+        employer.scope = 'row';
+        employer.textContent = company;
+        row.append(employer);
+        row.insertCell().textContent = detail;
+      }
+    }
+  }
+  for (const button of groupButtons) {
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-pressed') === 'false') groupPlacements(button.dataset.groupBy);
+    });
+  }
+
   function drawRoster(page) {
     profiles.textContent = '';
     for (const [name, detail, semester] of page.people) {
@@ -4196,6 +4294,7 @@ return modules;
     if (page) {
       title.textContent = page.title;
       placements.hidden = key !== 'placements';
+      if (!placements.hidden && !placementTable.tBodies.length) groupPlacements('city');
       profiles.hidden = !page.people;
       if (page.people) {
         profiles.dataset.view = key;
