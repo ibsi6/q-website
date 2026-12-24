@@ -336,6 +336,7 @@ html.no-native-cursor *::after {
   font-weight:650;text-transform:uppercase;
 }
 .bio-details dd {margin:5px 0 0;font-size:17px;line-height:1.45;color:var(--secondary);letter-spacing:-.012em}
+.bio-positions:empty {min-height:1.45em}
 .bio-positions span {display:inline-block;max-width:100%}
 .bio-contact:not([hidden]) {
   display:flex;align-items:center;grid-column:1/-1;
@@ -4600,6 +4601,48 @@ return modules;
       involvements:'Georgia Tech iOS Club',
       linkedin:'https://www.linkedin.com/in/neel-maddu/',
       email:'nmaddu3@gatech.edu'
+    }],
+    ['Matthew Chou', {
+      slug:'matthew-chou',
+      hometown:'San Jose, CA',
+      involvements:'Research',
+      linkedin:'https://www.linkedin.com/in/matthew-chou-175413297/',
+      email:'chou45@illinois.edu'
+    }],
+    ['Arnav Gupta', {
+      slug:'arnav-gupta',
+      hometown:'Sterling, VA',
+      involvements:'Shape Machine VIP',
+      linkedin:'https://www.linkedin.com/in/arnavg2/',
+      email:'agupta3370@gatech.edu'
+    }],
+    ['Elaine Jiang', {
+      slug:'elaine-jiang',
+      hometown:'Sammamish, WA',
+      involvements:'Pickleball @ Georgia Tech',
+      linkedin:'https://www.linkedin.com/in/elaine-jiang-7ba8292b2/',
+      email:'ejiang76@gatech.edu'
+    }],
+    ['Nithin Palacherla', {
+      slug:'nithin-palacherla',
+      hometown:'Duluth, GA',
+      involvements:'Chess @ Georgia Tech',
+      linkedin:'https://www.linkedin.com/in/nithin-palacherla/',
+      email:'npalacherla6@gatech.edu'
+    }],
+    ['Sunny Palvai', {
+      slug:'sunny-palvai',
+      hometown:'Ashburn, VA',
+      involvements:'Poker @ Georgia Tech',
+      linkedin:'https://www.linkedin.com/in/svanik-palvai/',
+      email:'spalvai6@gatech.edu'
+    }],
+    ['Ryu Tran', {
+      slug:'ryu-tran',
+      hometown:'Atlanta, GA',
+      involvements:'SiliconJackets',
+      linkedin:'https://www.linkedin.com/in/ryutran/',
+      email:'rtran62@gatech.edu'
     }]
   ]);
   const profilePages = new Map();
@@ -4621,7 +4664,7 @@ return modules;
     }
     const positions = profileView.querySelector('.bio-positions');
     positions.textContent = '';
-    profile.positions.forEach((role, index) => {
+    profile.positions?.forEach((role, index) => {
       if (index) positions.append(', ');
       const part = document.createElement('span');
       part.textContent = role;
