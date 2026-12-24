@@ -292,6 +292,87 @@ html.no-native-cursor *::after {
   }
 }
 
+/* Only members with a published bio have a linked card. */
+.member-link {display:flex;flex:1;flex-direction:column}
+.member-link .profile-photo {position:relative;transition:background-color .18s}
+.member-link .profile-photo::after {
+  content:"";position:absolute;top:12px;right:12px;width:15px;height:15px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23e6e6e6' stroke-width='1.4'%3E%3Cpath d='M3 13 13 3M3 3h10v10'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity:.7;
+}
+.member-link:hover .profile-photo,.member-link:focus .profile-photo {background-color:#363636}
+.member-link:hover .profile-photo::after,.member-link:focus .profile-photo::after {opacity:1}
+.member-link:hover .profile-name,.member-link:focus .profile-name {text-decoration:underline;text-underline-offset:4px}
+
+/* Member profile */
+.profile-back {
+  display:inline-flex;align-items:center;min-height:44px;margin-bottom:22px;
+  font-size:14px;font-weight:500;letter-spacing:-.012em;color:var(--secondary);
+}
+.profile-back svg {margin-right:9px;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5}
+.bio-layout {
+  display:grid;align-items:start;justify-content:space-between;
+  grid-template-columns:34% 51%;overflow-wrap:anywhere;
+}
+.bio-portrait {width:100%;padding-top:139%;background:var(--portrait-fill)}
+.bio-heading h1 {
+  font:700 clamp(40px,4vw,52px)/1.05 "Instrument Sans",Arial,sans-serif;
+  letter-spacing:-.045em;outline:none;
+}
+.bio-heading h1::after {
+  content:"";display:block;width:80px;height:1px;background:#878787;margin:17px 0;
+}
+.bio-major {font-weight:560;font-size:20px;line-height:1.3;letter-spacing:-.02em}
+.bio-cohort {color:var(--muted);font-size:15px;margin-top:3px}
+.bio-details {margin:36px 0 0}
+.bio-details dt {
+  font-size:12px;line-height:1.4;letter-spacing:.095em;
+  font-weight:650;text-transform:uppercase;
+}
+.bio-details dd {margin:5px 0 0;font-size:17px;line-height:1.45;color:var(--secondary);letter-spacing:-.012em}
+.bio-positions span {display:inline-block;max-width:100%}
+.bio-contact:not([hidden]) {
+  display:flex;align-items:center;grid-column:1/-1;
+  margin-top:26px;font-style:normal;font-size:15px;letter-spacing:-.01em;
+}
+.bio-contact a:not([hidden]) {display:inline-flex;align-items:center;min-height:44px}
+.bio-linkedin {width:44px;flex:none;justify-content:center;margin-left:-2px;color:var(--text)}
+.bio-linkedin svg {display:block;width:40px;height:40px;fill:currentColor}
+.bio-linkedin .in-mark {fill:var(--bg)}
+.bio-linkedin:hover,.bio-linkedin:focus-visible {color:#fff}
+.bio-email {min-width:0;color:var(--secondary)}
+.bio-linkedin:not([hidden]) + .bio-email::before {
+  content:"";width:1px;height:34px;flex:none;background:#696969;margin:0 16px 0 14px;
+}
+.bio-email:hover,.bio-email:focus-visible {
+  color:var(--text);text-decoration:underline;text-underline-offset:4px;
+}
+.bio-details dd + dt {margin-top:24px}
+@media (max-width:900px) {
+  .bio-layout {grid-template-columns:37% 55%}
+  .bio-details {margin-top:28px}
+  .bio-details dd {font-size:16px}
+  .bio-details dd + dt {margin-top:20px}
+}
+@media (max-width:760px) {
+  #member-profile {padding-top:15px}
+  .profile-back {margin-bottom:16px}
+  .bio-layout {grid-template-columns:36% 58%}
+  .bio-heading h1 {font-size:36px}
+  .bio-major {font-size:18px}
+}
+@media (max-width:600px) {
+  #member-profile {max-width:430px}
+  .bio-layout {grid-template-columns:33% 61%;align-items:center}
+  .bio-copy {display:contents}
+  .bio-heading h1 {font-size:clamp(27px,7.5vw,36px)}
+  .bio-heading h1::after {width:46px;margin:12px 0}
+  .bio-major {font-size:clamp(15px,4vw,18px)}
+  .bio-cohort {font-size:14px}
+  .bio-details {grid-column:1/-1;border-top:1px solid #383838;padding-top:26px}
+  .bio-details dd + dt {margin-top:24px}
+}
+
 /* Placements share the directory heading and column width. */
 .placements-table {
   width:100%;border-collapse:collapse;table-layout:fixed;
@@ -737,6 +818,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </tbody>
       </table>
     </section>
+    <article class="directory" id="member-profile" aria-labelledby="member-name" hidden>
+      <a class="profile-back" href="#members">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>
+        <span>Back to Members</span>
+      </a>
+      <div class="bio-layout">
+        <div class="bio-portrait" aria-hidden="true"></div>
+        <div class="bio-copy">
+          <header class="bio-heading">
+            <h1 id="member-name" tabindex="-1"></h1>
+            <p class="bio-major"></p>
+            <p class="bio-cohort"></p>
+          </header>
+          <dl class="bio-details">
+            <dt>Hometown</dt>
+            <dd class="bio-hometown"></dd>
+            <dt>Positions Held</dt>
+            <dd class="bio-positions"></dd>
+            <dt>Campus Involvements</dt>
+            <dd class="bio-involvements"></dd>
+          </dl>
+          <address class="bio-contact" hidden>
+            <a class="bio-linkedin" target="_blank" rel="noopener noreferrer" hidden>
+              <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                <circle cx="20" cy="20" r="20"/>
+                <g class="in-mark">
+                  <circle cx="11.5" cy="10.5" r="2.65"/>
+                  <path d="M9.2 15h4.6v15H9.2zM17 15h4.45v2.05h.07c.63-1.2 2.15-2.45 4.43-2.45 4.74 0 5.62 3.1 5.62 7.15V30h-4.65v-7.31c0-1.75-.03-4-2.43-4-2.44 0-2.83 1.91-2.83 3.87V30H17z"/>
+                </g>
+              </svg>
+            </a>
+            <a class="bio-email" hidden></a>
+          </address>
+        </div>
+      </div>
+    </article>
   </main>
 <script>const embeddedArtwork = {};
 (() => {
@@ -4146,13 +4263,68 @@ return modules;
   const surname = name => name.slice(name.lastIndexOf(' ') + 1);
   spring2027.sort(([a], [b]) => surname(a).localeCompare(surname(b), 'en') || a.localeCompare(b, 'en'));
   const homeView = document.getElementById('home-view');
-  const directory = document.querySelector('.directory');
+  const directory = document.querySelector('section.directory');
   const title = document.getElementById('directory-title');
   const directories = {
     'executive-board': {title:'Executive Board', view:directory.querySelector('.officers')},
     'members': {title:'Members', view:document.getElementById('member-cohorts')},
     'placements': {title:'Placements', view:directory.querySelector('.placements-table')}
   };
+  // Add a bio by roster name to enable its URL and both directory links.
+  const bios = new Map([
+    ['Chris Vuong', {
+      slug:'chris-vuong',
+      hometown:'San Jose, CA',
+      positions:['President (Current)', 'ASIC/FPGA Sector Head'],
+      involvements:'Vietnamese Student Association',
+      linkedin:'https://www.linkedin.com/in/chris-m-vuong/',
+      email:'chrisvuong@gatech.edu'
+    }]
+  ]);
+  const profilePages = new Map();
+  for (const [name, major, cohort] of [...fall2026, ...spring2027]) {
+    const bio = bios.get(name);
+    if (bio) profilePages.set(bio.slug, {title:name, major, cohort, ...bio});
+  }
+  const profileView = document.getElementById('member-profile');
+  const profileTitle = document.getElementById('member-name');
+  const backLink = profileView.querySelector('.profile-back');
+  let previousKey = '';
+
+  function showProfile(profile) {
+    const origin = previousKey === 'executive-board' ? 'executive-board' : 'members';
+    backLink.href = '#' + origin;
+    backLink.querySelector('span').textContent = 'Back to ' + directories[origin].title;
+    for (const field of ['major','cohort','hometown','involvements']) {
+      profileView.querySelector('.bio-' + field).textContent = profile[field];
+    }
+    const positions = profileView.querySelector('.bio-positions');
+    positions.textContent = '';
+    profile.positions.forEach((role, index) => {
+      if (index) positions.append(', ');
+      const part = document.createElement('span');
+      part.textContent = role;
+      positions.append(part);
+    });
+
+    const contact = profileView.querySelector('.bio-contact');
+    const linkedin = contact.querySelector('.bio-linkedin');
+    const email = contact.querySelector('.bio-email');
+    contact.hidden = !profile.linkedin && !profile.email;
+    linkedin.hidden = !profile.linkedin;
+    if (profile.linkedin) {
+      linkedin.href = profile.linkedin;
+      linkedin.setAttribute('aria-label', profile.title + ' on LinkedIn (opens in a new tab)');
+    } else {
+      linkedin.removeAttribute('href');
+      linkedin.removeAttribute('aria-label');
+    }
+    email.hidden = !profile.email;
+    email.textContent = profile.email || '';
+    if (profile.email) email.href = 'mailto:' + profile.email;
+    else email.removeAttribute('href');
+  }
+
   const navLinks = document.querySelectorAll('.site-nav a');
   const dropdown = document.querySelector('.members-dropdown');
   const trigger = document.getElementById('members-toggle');
@@ -4211,23 +4383,30 @@ return modules;
   function drawRoster(list, people) {
     for (const [name, detail, semester] of people) {
       const entry = document.createElement('li');
+      const bio = bios.get(name);
+      const card = bio ? document.createElement('a') : entry;
+      if (bio) {
+        card.className = 'member-link';
+        card.href = '#' + bio.slug;
+        entry.append(card);
+      }
       const photo = document.createElement('div');
       photo.className = 'profile-photo';
       photo.setAttribute('aria-hidden', 'true');
       const label = document.createElement('p');
       label.className = 'profile-name';
       label.textContent = name;
-      entry.append(photo, label);
+      card.append(photo, label);
       if (detail) {
         const field = document.createElement('p');
         field.className = people === board ? 'profile-role' : 'profile-major';
         field.textContent = detail;
-        entry.append(field);
+        card.append(field);
       }
       const note = document.createElement('p');
       note.className = 'profile-caption';
       note.textContent = semester;
-      entry.append(note);
+      card.append(note);
       list.append(entry);
     }
   }
@@ -4237,44 +4416,56 @@ return modules;
 
   function showDirectory(moveFocus) {
     const key = location.hash.slice(1);
-    const page = Object.prototype.hasOwnProperty.call(directories,key) ? directories[key] : null;
+    const profile = profilePages.get(key);
+    const listing = Object.prototype.hasOwnProperty.call(directories,key) ? directories[key] : null;
+    const page = profile || listing;
+    const pageTitle = profile ? profileTitle : title;
     const returning = homeView.hidden && !page;
+    const returnCard = listing && profilePages.has(previousKey)
+      ? listing.view.querySelector('a[href="#' + previousKey + '"]') : null;
     setOpen(false);
     document.body.classList.toggle('directory-open', !!page);
     homeView.hidden = !!page;
-    directory.hidden = !page;
+    directory.hidden = !listing;
+    profileView.hidden = !profile;
     document.title = page ? page.title + ' | Vertex' : 'Vertex';
-    skip.href = page ? '#directory-title' : '#main';
-    dropdown.classList.toggle('current', key === 'members' || key === 'executive-board');
+    skip.href = page ? '#' + pageTitle.id : '#main';
+    dropdown.classList.toggle('current', !!profile || key === 'members' || key === 'executive-board');
     const currentHash = page ? location.hash : '#top';
     for (const link of navLinks) {
       if (link.hash === currentHash) link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
     }
-    if (page) {
-      title.textContent = page.title;
-      for (const entry of Object.values(directories)) entry.view.hidden = entry !== page;
+    if (page) pageTitle.textContent = page.title;
+    if (profile) showProfile(profile);
+    if (listing) {
+      for (const entry of Object.values(directories)) entry.view.hidden = entry !== listing;
     }
+    previousKey = key;
     if (page || returning) {
       const root = document.documentElement;
       const original = root.style.scrollBehavior;
       root.style.scrollBehavior = 'auto';
       const destination = returning && ['about','tracks'].includes(key) ? document.getElementById(key) : null;
-      if (destination) destination.scrollIntoView();
+      if (returnCard) returnCard.scrollIntoView({block:'center'});
+      else if (destination) destination.scrollIntoView();
       else window.scrollTo(0,0);
       root.style.scrollBehavior = original;
       if (moveFocus) {
-        const heading = page ? title : destination ? destination.querySelector('h2') : document.getElementById('hero-title');
-        heading.tabIndex = -1;
-        heading.focus({preventScroll:true});
+        const target = returnCard || (page ? pageTitle : destination ? destination.querySelector('h2') : document.getElementById('hero-title'));
+        if (!returnCard) target.tabIndex = -1;
+        target.focus({preventScroll:true});
       }
     }
     vertexSim.cursor.invalidateTargets();
     if (!page) updateCurrent();
   }
   skip.addEventListener('click', e => {
-    if (!directory.hidden) {
-      e.preventDefault();
+    if (!homeView.hidden) return;
+    e.preventDefault();
+    if (!profileView.hidden) {
+      profileTitle.focus();
+    } else {
       title.focus();
     }
   });
