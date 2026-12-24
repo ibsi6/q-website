@@ -221,7 +221,8 @@ html.no-native-cursor *::after {
   font-size:14px;color:#b5b5b5;line-height:20px;
   letter-spacing:-.012em;text-wrap:balance;margin-top:4px;
 }
-.profile-joined {
+.profile-caption {
+  text-wrap:balance;
   font-size:12px;line-height:18px;color:#969696;
   letter-spacing:.005em;margin-top:3px;
 }
@@ -3984,26 +3985,26 @@ return modules;
   };
   addEventListener('scroll', () => {if(!scheduled){scheduled=true;requestAnimationFrame(updateCurrent);}}, {passive:true});
 
-  // Executive Board entries are [name, role].
+  // Board entries are [name, optional role, semester].
   const board = [
-    ['Chris Vuong', 'President'],
-    ['Ibrahim Siddiqui', 'Executive Vice President'],
-    ['Raymond Yao', 'VP of New Member Education'],
-    ['Henry Yu', 'VP of New Member Education'],
-    ['Neel Maddu', 'VP of New Member Education'],
-    ['Khai Tran', 'VP of New Member Education'],
-    ['Kevin Luo', 'VP of Professional Development (Hardware)'],
-    ['Selina Fang', 'VP of Professional Development (Dev)'],
-    ['Eric Nguyen', 'VP of Professional Development (Dev)'],
-    ['Ethan Chen', 'VP of Professional Development (Quant)'],
-    ['Vinay Singamsetty', 'VP of Professional Development (Quant)'],
-    ['Kevin Bui', 'VP of Recruitment'],
-    ['Aaron Hung', 'VP of Internal Affairs'],
-    ['Anshul Gokul', 'VP of Mentorship'],
-    ['Joyce Wang', 'VP of Mentorship'],
-    ['Tuyen Nguyen', 'VP of External Affairs'],
-    ['Matthew Chou', 'VP of Operations'],
-    ['Niki Hu', 'Alumni']
+    ['Chris Vuong', 'President', 'Fall 2026'],
+    ['Ibrahim Siddiqui', 'Executive Vice President', 'Fall 2026'],
+    ['Henry Yu', 'VP of New Member Education', 'Fall 2026'],
+    ['Raymond Yao', 'VP of New Member Education', 'Fall 2026'],
+    ['Neel Maddu', 'VP of New Member Education', 'Fall 2026'],
+    ['Vinay Singamsetty', '', 'Fall 2026'],
+    ['Ethan Chen', '', 'Fall 2026'],
+    ['Kevin Bui', '', 'Fall 2026'],
+    ['Aaron Hung', '', 'Fall 2026'],
+    ['Khai Tran', '', 'Fall 2026'],
+    ['Kevin Luo', '', 'Fall 2026'],
+    ['Selina Fang', '', 'Fall 2026'],
+    ['Eric Nguyen', '', 'Fall 2026'],
+    ['Anshul Gokul', '', 'Fall 2026'],
+    ['Joyce Wang', '', 'Fall 2026'],
+    ['Tuyen Nguyen', '', 'Fall 2026'],
+    ['Matthew Chou', '', 'Fall 2026'],
+    ['Niki Hu', '', 'Fall 2026']
   ];
   // Members are [name, major, semester joined], alphabetized by surname.
   const members = [
@@ -4083,7 +4084,7 @@ return modules;
 
   function drawRoster(page) {
     profiles.textContent = '';
-    for (const [name, description, joined] of page.people) {
+    for (const [name, detail, semester] of page.people) {
       const entry = document.createElement('li');
       const photo = document.createElement('div');
       photo.className = 'profile-photo';
@@ -4091,16 +4092,17 @@ return modules;
       const label = document.createElement('p');
       label.className = 'profile-name';
       label.textContent = name;
-      const detail = document.createElement('p');
-      detail.className = joined ? 'profile-major' : 'profile-role';
-      detail.textContent = description;
-      entry.append(photo, label, detail);
-      if (joined) {
-        const semester = document.createElement('p');
-        semester.className = 'profile-joined';
-        semester.textContent = joined;
-        entry.append(semester);
+      entry.append(photo, label);
+      if (detail) {
+        const field = document.createElement('p');
+        field.className = page.people === board ? 'profile-role' : 'profile-major';
+        field.textContent = detail;
+        entry.append(field);
       }
+      const note = document.createElement('p');
+      note.className = 'profile-caption';
+      note.textContent = semester;
+      entry.append(note);
       profiles.append(entry);
     }
   }
