@@ -203,11 +203,11 @@ html.no-native-cursor *::after {
   max-width:882px;width:calc(100% - 2 * var(--pad));
   margin:0 auto;padding:94px 0 96px;
 }
-#hero-title, #about-title, #tracks-title, .footer-wordmark, #directory-title {
+#hero-title, #about-title, #tracks-title, .footer-wordmark, #directory-title, #founding-title {
   font-family:"Instrument Sans",Arial,sans-serif;
   font-weight:700;letter-spacing:-.04em;word-spacing:.02em;
 }
-#directory-title {
+#directory-title, #founding-title {
   font-size:42px;line-height:1.1;text-align:center;
   color:var(--text);outline:none;padding-bottom:18px;
   border-bottom:1px solid #383838;margin:0 0 22px;
@@ -236,7 +236,7 @@ html.no-native-cursor *::after {
 }
 @media (max-width:760px) {
   .directory{width:calc(100% - 40px);padding:34px 0 70px}
-  #directory-title{font-size:clamp(29px,7.8vw,36px);padding-bottom:16px;margin-bottom:18px}
+  #directory-title, #founding-title{font-size:clamp(29px,7.8vw,36px);padding-bottom:16px;margin-bottom:18px}
   .profile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 20px}
 }
 /* Center a final pair in either directory. */
@@ -252,6 +252,38 @@ html.no-native-cursor *::after {
   .profile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:29px 16px}
   .profile-name{font-size:16px;line-height:21px;margin-top:11px}
   .profile-role, .profile-major{font-size:13px;line-height:18px;margin-top:3px}
+}
+
+/* The officers have a dedicated row above the remaining board profiles. */
+.officers {
+  padding-top:6px;margin-bottom:52px;
+}
+.officer-grid .profile-photo {padding-top:157%}
+.officer-grid .profile-name {font-size:17px;line-height:22px;margin-top:12px}
+.officer-grid .profile-role {font-size:13px;line-height:18px}
+.officer-grid li {display:flex;flex-direction:column}
+.officer-grid .profile-caption {margin-top:auto;padding-top:5px}
+@media (min-width:761px) {
+  .officer-grid {grid-template-columns:repeat(5,minmax(0,1fr));column-gap:12px}
+  .profile-grid[data-view="executive-board"] {grid-template-columns:repeat(8,minmax(0,1fr))}
+  .profile-grid[data-view="executive-board"] > li {grid-column:span 2}
+  .profile-grid[data-view="executive-board"] > li:nth-child(4n+1):last-child {grid-column:4 / span 2}
+}
+@media (min-width:581px) and (max-width:760px) {
+  .officer-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .officer-grid > li {grid-column:span 2}
+  .officer-grid > li:first-child {grid-column:2 / span 2}
+  .profile-grid[data-view="executive-board"] > li:nth-child(3n+1):last-child {grid-column:2}
+}
+@media (max-width:760px) {
+  .officers {padding-top:3px;margin-bottom:38px}
+  .officer-grid .profile-photo {padding-top:133.333333%}
+  .officer-grid .profile-name {font-size:16px}
+}
+@media (max-width:580px) {
+  .profile-grid > li:nth-child(odd):last-child {
+    grid-column:1 / -1;justify-self:center;width:calc((100% - 16px) / 2);
+  }
 }
 
 /* Placements share the directory heading and column width. */
@@ -654,7 +686,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
     <section class="directory" aria-labelledby="directory-title" hidden>
       <h1 id="directory-title" tabindex="-1"></h1>
-      <ul class="profile-grid"></ul>
+      <section class="officers" aria-label="Board leadership" hidden>
+        <ul class="profile-grid officer-grid"></ul>
+      </section>
+      <h2 id="founding-title" hidden>Founding Class</h2>
+      <ul class="profile-grid" id="roster"></ul>
       <table class="placements-table" aria-labelledby="directory-title" hidden>
         <thead>
           <tr><th scope="col">Company</th><th scope="col">Location</th></tr>
@@ -4054,13 +4090,13 @@ return modules;
   };
   addEventListener('scroll', () => {if(!scheduled){scheduled=true;requestAnimationFrame(updateCurrent);}}, {passive:true});
 
-  // Board entries are [name, optional role, semester].
+  // A role places the person in the separate leadership row.
   const board = [
     ['Chris Vuong', 'President', 'Fall 2026'],
     ['Ibrahim Siddiqui', 'Executive Vice President', 'Fall 2026'],
-    ['Henry Yu', 'VP of New Member Education', 'Fall 2026'],
-    ['Raymond Yao', 'VP of New Member Education', 'Fall 2026'],
-    ['Neel Maddu', 'VP of New Member Education', 'Fall 2026'],
+    ['Henry Yu', 'VP of Professional Development (Quant)', 'Fall 2026'],
+    ['Raymond Yao', 'VP of Professional Development (Quant)', 'Fall 2026'],
+    ['Neel Maddu', 'VP of Professional Development (Dev)', 'Fall 2026'],
     ['Vinay Singamsetty', '', 'Fall 2026'],
     ['Ethan Chen', '', 'Fall 2026'],
     ['Kevin Bui', '', 'Fall 2026'],
@@ -4096,7 +4132,10 @@ return modules;
   const homeView = document.getElementById('home-view');
   const directory = document.querySelector('.directory');
   const title = document.getElementById('directory-title');
-  const profiles = directory.querySelector('.profile-grid');
+  const foundingTitle = document.getElementById('founding-title');
+  const profiles = document.getElementById('roster');
+  const officerSection = directory.querySelector('.officers');
+  const officerGrid = officerSection.querySelector('ul');
   const placements = directory.querySelector('.placements-table');
   const navLinks = document.querySelectorAll('.site-nav a');
   const dropdown = document.querySelector('.members-dropdown');
@@ -4174,7 +4213,9 @@ return modules;
       note.className = 'profile-caption';
       note.textContent = semester;
       entry.append(note);
-      profiles.append(entry);
+      const isOfficer = page.people === board && detail;
+      const list = isOfficer ? officerGrid : profiles;
+      list.append(entry);
     }
   }
   function showDirectory(moveFocus) {
@@ -4196,6 +4237,9 @@ return modules;
     if (page) {
       title.textContent = page.title;
       placements.hidden = key !== 'placements';
+      officerGrid.textContent = '';
+      officerSection.hidden = page.people !== board;
+      foundingTitle.hidden = officerSection.hidden;
       profiles.hidden = !page.people;
       if (page.people) {
         profiles.dataset.view = key;
