@@ -203,11 +203,11 @@ html.no-native-cursor *::after {
   max-width:882px;width:calc(100% - 2 * var(--pad));
   margin:0 auto;padding:94px 0 96px;
 }
-#hero-title, #about-title, #tracks-title, .footer-wordmark, #directory-title, #founding-title {
+#hero-title, #about-title, #tracks-title, .footer-wordmark, #directory-title, .cohort-title {
   font-family:"Instrument Sans",Arial,sans-serif;
   font-weight:700;letter-spacing:-.04em;word-spacing:.02em;
 }
-#directory-title, #founding-title {
+#directory-title {
   font-size:42px;line-height:1.1;text-align:center;
   color:var(--text);outline:none;padding-bottom:18px;
   border-bottom:1px solid #383838;margin:0 0 22px;
@@ -236,17 +236,28 @@ html.no-native-cursor *::after {
 }
 @media (max-width:760px) {
   .directory{width:calc(100% - 40px);padding:34px 0 70px}
-  #directory-title, #founding-title{font-size:clamp(29px,7.8vw,36px);padding-bottom:16px;margin-bottom:18px}
+  #directory-title{font-size:clamp(29px,7.8vw,36px);padding-bottom:16px;margin-bottom:18px}
   .profile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 20px}
 }
-/* Center a final pair in either directory. */
+.cohort-title {
+  font-size:clamp(24px,3vw,29px);line-height:1.2;text-align:center;
+  margin:0 0 24px;
+}
+.cohort + .cohort {
+  border-top:1px solid #383838;margin-top:52px;padding-top:26px;
+}
+/* Keep partial rows centered in each cohort. */
 @media (min-width:581px) and (max-width:760px) {
-  .profile-grid[data-view="members"]{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .profile-grid[data-view="members"] > li{grid-column:span 2}
-  .profile-grid[data-view="members"] > li:nth-child(3n+1):nth-last-child(2){grid-column:2 / span 2}
+  .cohort .profile-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .cohort li {grid-column:span 2}
+  .cohort li:nth-child(3n+1):nth-last-child(2){grid-column:2 / span 2}
+  .cohort li:nth-child(3n+1):last-child{grid-column:3 / span 2}
 }
 @media (min-width:761px) {
-  .profile-grid > li:nth-child(4n+1):nth-last-child(2){grid-column-start:2}
+  .cohort .profile-grid {grid-template-columns:repeat(8,minmax(0,1fr))}
+  .cohort li {grid-column:span 2}
+  .cohort li:nth-child(4n+1):nth-last-child(2){grid-column:3 / span 2}
+  .cohort li:nth-child(4n+1):last-child{grid-column:4 / span 2}
 }
 @media (max-width:580px) {
   .profile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:29px 16px}
@@ -254,10 +265,7 @@ html.no-native-cursor *::after {
   .profile-role, .profile-major{font-size:13px;line-height:18px;margin-top:3px}
 }
 
-/* The officers have a dedicated row above the remaining board profiles. */
-.officers {
-  padding-top:6px;margin-bottom:52px;
-}
+.officers {padding-top:6px}
 .officer-grid .profile-photo {padding-top:157%}
 .officer-grid .profile-name {font-size:17px;line-height:22px;margin-top:12px}
 .officer-grid .profile-role {font-size:13px;line-height:18px}
@@ -265,18 +273,16 @@ html.no-native-cursor *::after {
 .officer-grid .profile-caption {margin-top:auto;padding-top:5px}
 @media (min-width:761px) {
   .officer-grid {grid-template-columns:repeat(5,minmax(0,1fr));column-gap:12px}
-  .profile-grid[data-view="executive-board"] {grid-template-columns:repeat(8,minmax(0,1fr))}
-  .profile-grid[data-view="executive-board"] > li {grid-column:span 2}
-  .profile-grid[data-view="executive-board"] > li:nth-child(4n+1):last-child {grid-column:4 / span 2}
 }
 @media (min-width:581px) and (max-width:760px) {
   .officer-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
   .officer-grid > li {grid-column:span 2}
   .officer-grid > li:first-child {grid-column:2 / span 2}
-  .profile-grid[data-view="executive-board"] > li:nth-child(3n+1):last-child {grid-column:2}
 }
 @media (max-width:760px) {
-  .officers {padding-top:3px;margin-bottom:38px}
+  .officers {padding-top:3px}
+  .cohort-title {margin-bottom:18px}
+  .cohort + .cohort {margin-top:38px;padding-top:20px}
   .officer-grid .profile-photo {padding-top:133.333333%}
   .officer-grid .profile-name {font-size:16px}
 }
@@ -287,7 +293,6 @@ html.no-native-cursor *::after {
 }
 
 /* Placements share the directory heading and column width. */
-.profile-grid[hidden]{display:none}
 .placements-table {
   width:100%;border-collapse:collapse;table-layout:fixed;
   font-size:16px;line-height:1.4;letter-spacing:-.012em;text-align:left;
@@ -689,8 +694,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <section class="officers" aria-label="Board leadership" hidden>
         <ul class="profile-grid officer-grid"></ul>
       </section>
-      <h2 id="founding-title" hidden>Founding Class</h2>
-      <ul class="profile-grid" id="roster"></ul>
+      <div id="member-cohorts" hidden>
+        <section class="cohort" aria-labelledby="spring-title">
+          <h2 class="cohort-title" id="spring-title">Spring 2027</h2>
+          <ul class="profile-grid" id="spring-roster"></ul>
+        </section>
+        <section class="cohort" aria-labelledby="fall-title">
+          <h2 class="cohort-title" id="fall-title">Fall 2026</h2>
+          <ul class="profile-grid" id="fall-roster"></ul>
+        </section>
+      </div>
       <table class="placements-table" aria-labelledby="directory-title" hidden>
         <thead>
           <tr><th scope="col">Company</th><th scope="col">Location</th></tr>
@@ -4090,29 +4103,32 @@ return modules;
   };
   addEventListener('scroll', () => {if(!scheduled){scheduled=true;requestAnimationFrame(updateCurrent);}}, {passive:true});
 
-  // A role places the person in the separate leadership row.
+  // Executive Board entries are [name, role, semester].
   const board = [
     ['Chris Vuong', 'President', 'Fall 2026'],
     ['Ibrahim Siddiqui', 'Executive Vice President', 'Fall 2026'],
     ['Henry Yu', 'Quant Sector Head', 'Fall 2026'],
     ['Raymond Yao', 'Quant Sector Head', 'Fall 2026'],
-    ['Neel Maddu', 'Dev Sector Head', 'Fall 2026'],
-    ['Vinay Singamsetty', '', 'Fall 2026'],
-    ['Ethan Chen', '', 'Fall 2026'],
-    ['Kevin Bui', '', 'Fall 2026'],
-    ['Aaron Hung', '', 'Fall 2026'],
-    ['Khai Tran', '', 'Fall 2026'],
-    ['Kevin Luo', '', 'Fall 2026'],
-    ['Selina Fang', '', 'Fall 2026'],
-    ['Eric Nguyen', '', 'Fall 2026'],
-    ['Anshul Gokul', '', 'Fall 2026'],
-    ['Joyce Wang', '', 'Fall 2026'],
-    ['Tuyen Nguyen', '', 'Fall 2026'],
-    ['Matthew Chou', '', 'Fall 2026'],
-    ['Niki Hu', '', 'Fall 2026']
+    ['Neel Maddu', 'Dev Sector Head', 'Fall 2026']
   ];
-  // Members are [name, major, semester joined], alphabetized by surname.
-  const members = [
+  // Preserve the custom ordering for the Fall cohort.
+  const fall2026 = [
+    ['Aaron Hung', 'Computer Science & Biochemistry', 'Founding Class'],
+    ['Ethan Chen', 'Mathematics', 'Founding Class'],
+    ['Vinay Singamsetty', 'Computer Science', 'Founding Class'],
+    ['Niki Hu', 'Computer Science', 'Founding Class'],
+    ['Kevin Bui', 'Computer Engineering', 'Founding Class'],
+    ['Khai Tran', 'Computer Engineering', 'Founding Class'],
+    ['Kevin Luo', 'Computer Engineering', 'Founding Class'],
+    ['Eric Nguyen', 'Electrical Engineering & Computer Science', 'Founding Class'],
+    ['Selina Fang', 'Computer Science & Mathematics', 'Founding Class'],
+    ['Joyce Wang', 'Computer Engineering', 'Founding Class'],
+    ['Anshul Gokul', 'Computer Science & Mathematics', 'Founding Class'],
+    ['Tuyen Nguyen', 'Computer Science & Mathematics', 'Founding Class'],
+    ['Matthew Chou', 'Electrical Engineering', 'Founding Class']
+  ];
+  // Spring members are [name, major, semester joined], sorted by surname.
+  const spring2027 = [
     ['Sophia Abanador', 'Computer Science', 'Spring 2027'],
     ['Arnav Gupta', 'Computer Science & Mathematics', 'Spring 2027'],
     ['Ethan Hung', 'Computer Engineering', 'Spring 2027'],
@@ -4123,20 +4139,15 @@ return modules;
     ['Ryu Tran', 'Computer Engineering', 'Spring 2027']
   ];
   const surname = name => name.slice(name.lastIndexOf(' ') + 1);
-  members.sort(([a], [b]) => surname(a).localeCompare(surname(b), 'en') || a.localeCompare(b, 'en'));
-  const directories = {
-    'executive-board': {title:'Executive Board', people:board},
-    'members': {title:'Members', people:members},
-    'placements': {title:'Placements'}
-  };
+  spring2027.sort(([a], [b]) => surname(a).localeCompare(surname(b), 'en') || a.localeCompare(b, 'en'));
   const homeView = document.getElementById('home-view');
   const directory = document.querySelector('.directory');
   const title = document.getElementById('directory-title');
-  const foundingTitle = document.getElementById('founding-title');
-  const profiles = document.getElementById('roster');
-  const officerSection = directory.querySelector('.officers');
-  const officerGrid = officerSection.querySelector('ul');
-  const placements = directory.querySelector('.placements-table');
+  const directories = {
+    'executive-board': {title:'Executive Board', view:directory.querySelector('.officers')},
+    'members': {title:'Members', view:document.getElementById('member-cohorts')},
+    'placements': {title:'Placements', view:directory.querySelector('.placements-table')}
+  };
   const navLinks = document.querySelectorAll('.site-nav a');
   const dropdown = document.querySelector('.members-dropdown');
   const trigger = document.getElementById('members-toggle');
@@ -4192,9 +4203,8 @@ return modules;
     if (link.hash === location.hash) showDirectory(true);
   });
 
-  function drawRoster(page) {
-    profiles.textContent = '';
-    for (const [name, detail, semester] of page.people) {
+  function drawRoster(list, people) {
+    for (const [name, detail, semester] of people) {
       const entry = document.createElement('li');
       const photo = document.createElement('div');
       photo.className = 'profile-photo';
@@ -4205,7 +4215,7 @@ return modules;
       entry.append(photo, label);
       if (detail) {
         const field = document.createElement('p');
-        field.className = page.people === board ? 'profile-role' : 'profile-major';
+        field.className = people === board ? 'profile-role' : 'profile-major';
         field.textContent = detail;
         entry.append(field);
       }
@@ -4213,11 +4223,13 @@ return modules;
       note.className = 'profile-caption';
       note.textContent = semester;
       entry.append(note);
-      const isOfficer = page.people === board && detail;
-      const list = isOfficer ? officerGrid : profiles;
       list.append(entry);
     }
   }
+  drawRoster(directory.querySelector('.officer-grid'), board);
+  drawRoster(document.getElementById('spring-roster'), spring2027);
+  drawRoster(document.getElementById('fall-roster'), fall2026);
+
   function showDirectory(moveFocus) {
     const key = location.hash.slice(1);
     const page = Object.prototype.hasOwnProperty.call(directories,key) ? directories[key] : null;
@@ -4228,7 +4240,7 @@ return modules;
     directory.hidden = !page;
     document.title = page ? page.title + ' | Vertex' : 'Vertex';
     skip.href = page ? '#directory-title' : '#main';
-    dropdown.classList.toggle('current', !!(page && page.people));
+    dropdown.classList.toggle('current', key === 'members' || key === 'executive-board');
     const currentHash = page ? location.hash : '#top';
     for (const link of navLinks) {
       if (link.hash === currentHash) link.setAttribute('aria-current','page');
@@ -4236,15 +4248,7 @@ return modules;
     }
     if (page) {
       title.textContent = page.title;
-      placements.hidden = key !== 'placements';
-      officerGrid.textContent = '';
-      officerSection.hidden = page.people !== board;
-      foundingTitle.hidden = officerSection.hidden;
-      profiles.hidden = !page.people;
-      if (page.people) {
-        profiles.dataset.view = key;
-        drawRoster(page);
-      }
+      for (const entry of Object.values(directories)) entry.view.hidden = entry !== page;
     }
     if (page || returning) {
       const root = document.documentElement;
