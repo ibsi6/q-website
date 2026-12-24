@@ -70,6 +70,67 @@ a:hover{color:var(--accent)}p,h1,h2,h3{margin:0}button{color:inherit}.skip-link{
 .hero-art[data-art="tesseract"]:focus{outline-width:1px;outline-offset:-6px}
 .hero-art .math-fallback{left:0;top:0;width:100%;height:100%;opacity:1}
 
+html.no-native-cursor,
+html.no-native-cursor *,
+html.no-native-cursor *::before,
+html.no-native-cursor *::after {
+	cursor:
+		url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAGklEQVRYw+3BAQEAAACCIP+vbkhAAQAAAO8GECAAAZf3V9cAAAAASUVORK5CYII=")
+		16 16,
+		none;
+}
+
+#cursor {
+	position: fixed;
+	left: 0;
+	top: 0;
+	will-change: translate, scale;
+	color: var(--ink);
+	opacity: 0;
+	z-index: 99;
+	pointer-events: none;
+	transition:
+		scale 220ms cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 180ms ease;
+	scale: 1;
+	/* its own group, so it keeps tracking the pointer through a page swap */
+	view-transition-name: cursor;
+}
+
+::view-transition-group(cursor),
+::view-transition-new(cursor) {
+	animation: none;
+}
+
+::view-transition-old(cursor) {
+	display: none;
+}
+
+#cursor svg {
+	display: block;
+	overflow: visible;
+	will-change: transform;
+}
+
+#cursor.on {
+	opacity: 0.6;
+}
+
+/* On a target the ring tightens (see cursor.ts) and lifts slightly. */
+#cursor.on.over {
+	opacity: 0.82;
+}
+
+/* pressed */
+#cursor.press {
+	scale: 0.78;
+}
+
+/* Compatibility for browsers without individual transform properties. */
+@supports not (translate: 1px 1px) {
+  #cursor {transform:translate(var(--ring-x),var(--ring-y)) scale(var(--ring-press,1))}
+  #cursor.press {--ring-press:.78}
+}
 </style>
   
 </head>
@@ -433,7 +494,7 @@ a:hover{color:var(--accent)}p,h1,h2,h3{margin:0}button{color:inherit}.skip-link{
   }
 
 /*!
-Particle simulation from Conor Scheidt's crs.so, apps/home/src/sim.
+Particle simulation and cursor from Conor Scheidt's crs.so (sim/, cursor.ts, motion.ts and styles/global.css).
 Bundled from TypeScript with Vertex motion controls and layout integration.
 MIT License
 
@@ -481,6 +542,7 @@ const MOTION = {
     },
     interruptAccel: 3,
     interruptRamp: 0.06,
+    cursorR: 7,
     scrollLerp: 0.13,
     anchorInset: 28,
     hover: {
@@ -546,8 +608,115 @@ const ease = siteCurve.at;
 return { MOTION, cubicBezier, siteCurve, ease };
 })();
 
-// cursor.ts (Trail)
+// cursor.ts
 modules.cursor = (()=>{
+const { MOTION } = modules.motion;
+const SETTLE = 0.025;
+const FOLLOW = Math.LN10 / SETTLE;
+const LEAN = 12;
+const GRIP_RATE = 16;
+const REACH = 120;
+const PULL_MAX = 6;
+const STRETCH_MAX = 0.4;
+const GRIP = 1.1;
+const GRIP_WEIGHT = 0.25;
+const GLIDE_MS = 80;
+const GLIDE_CURVE = [
+    0.22,
+    1,
+    0.36,
+    1
+];
+const INTERACTIVE = [
+    "a[href]",
+    "button",
+    "[role=button]",
+    "label",
+    "summary",
+    "input",
+    "textarea",
+    "select",
+    ".tag",
+    ".chip",
+    ".xref",
+    ".repo",
+    ".commit",
+    "[data-fig-mount]",
+    "[data-cursor-target]"
+].join(",");
+const ease = (rate, dt)=>1 - Math.exp(-rate * dt);
+const smoothstep = (a, b, v)=>{
+    const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+};
+function bezier(x1, y1, x2, y2) {
+    const n = 64;
+    const xs = new Float64Array(n + 1);
+    const ys = new Float64Array(n + 1);
+    for(let i = 0; i <= n; i++){
+        const s = i / n;
+        const a = 3 * (1 - s) * (1 - s) * s;
+        const b = 3 * (1 - s) * s * s;
+        xs[i] = a * x1 + b * x2 + s * s * s;
+        ys[i] = a * y1 + b * y2 + s * s * s;
+    }
+    return (u)=>{
+        if (!(u > 0)) return 0;
+        if (u >= 1) return 1;
+        let lo = 0;
+        let hi = n;
+        while(hi - lo > 1){
+            const mid = lo + hi >> 1;
+            if ((xs[mid] ?? 0) <= u) lo = mid;
+            else hi = mid;
+        }
+        const x0 = xs[lo] ?? 0;
+        const y0 = ys[lo] ?? 0;
+        const f = (u - x0) / ((xs[hi] ?? 1) - x0);
+        return y0 + ((ys[hi] ?? 1) - y0) * f;
+    };
+}
+function glide(ms, curve) {
+    let fx = 0;
+    let fy = 0;
+    let tx = 0;
+    let ty = 0;
+    let t0 = Number.NEGATIVE_INFINITY;
+    const p = [
+        0,
+        0
+    ];
+    const at = (t, out)=>{
+        const e = curve((t - t0) / ms);
+        out[0] = fx + (tx - fx) * e;
+        out[1] = fy + (ty - fy) * e;
+    };
+    return {
+        at,
+        to (t, x, y) {
+            at(t, p);
+            [fx, fy] = p;
+            tx = x;
+            ty = y;
+            t0 = t;
+        },
+        jump (x, y) {
+            fx = x;
+            fy = y;
+            tx = x;
+            ty = y;
+            t0 = Number.NEGATIVE_INFINITY;
+        }
+    };
+}
+const latch = (write)=>{
+    let last = "";
+    return (value)=>{
+        if (value === last) return;
+        last = value;
+        write(value);
+    };
+};
 class Trail {
     static SIZE = 64;
     static GAP = 50;
@@ -646,7 +815,237 @@ class Trail {
         out[1] = (m * sty - st * sy) / den;
     }
 }
-return { Trail };
+function magnetism(x, y, rects, reach = REACH, max = PULL_MAX) {
+    let sx = 0;
+    let sy = 0;
+    let sw = 0;
+    let near = Number.POSITIVE_INFINITY;
+    for (const b of rects){
+        const nx = Math.max(b.left, Math.min(x, b.right));
+        const ny = Math.max(b.top, Math.min(y, b.bottom));
+        const d = Math.hypot(nx - x, ny - y);
+        if (d >= reach) continue;
+        near = Math.min(near, d);
+        if (d < 1e-6) continue;
+        const w = smoothstep(0, 10, d) * (1 - d / reach) ** 2;
+        sx += w * (nx - x) / d;
+        sy += w * (ny - y) / d;
+        sw += w;
+    }
+    if (near === Number.POSITIVE_INFINITY) return {
+        x: 0,
+        y: 0,
+        d: near
+    };
+    const k = max / Math.max(1, sw);
+    return {
+        x: sx * k,
+        y: sy * k,
+        d: near
+    };
+}
+const safari = ()=>/Safari\//.test(navigator.userAgent) && !/Chrom(e|ium)\//.test(navigator.userAgent);
+const ring = {
+    x: 0,
+    y: 0,
+    shown: false,
+    live: false
+};
+let invalidate = ()=>{};
+const invalidateTargets = ()=>invalidate();
+function initCursor(clock) {
+    if (!matchMedia("(pointer: fine)").matches) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root = document.documentElement;
+    root.classList.add("no-native-cursor");
+    const r = MOTION.cursorR;
+    const box = 2 * r + 2;
+    const el = document.createElement("div");
+    el.id = "cursor";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = `<svg width="${box}" height="${box}" viewBox="0 0 ${box} ${box}"><circle cx="${r + 1}" cy="${r + 1}" r="${r}" fill="none" stroke="currentColor" stroke-width="1"/></svg>`;
+    document.body.append(el);
+    const svg = el.firstElementChild;
+    const circle = svg.firstElementChild;
+    ring.live = true;
+    const trail = new Trail();
+    const p = [
+        -100,
+        -100
+    ];
+    const v = [
+        0,
+        0
+    ];
+    let x = -100;
+    let y = -100;
+    let over = false;
+    const record = (ev)=>{
+        const all = ev.getCoalescedEvents?.();
+        for (const s of all?.length ? all : [
+            ev
+        ])trail.push(s.timeStamp, s.clientX, s.clientY);
+    };
+    const show = (ev)=>{
+        if (ring.shown) return;
+        ring.shown = true;
+        trail.clear();
+        trail.push(ev.timeStamp, ev.clientX, ev.clientY);
+        x = ev.clientX;
+        y = ev.clientY;
+        el.classList.add("on");
+    };
+    document.addEventListener("pointermove", (ev)=>{
+        show(ev);
+        record(ev);
+    }, {
+        passive: true
+    });
+    document.addEventListener("pointerover", (ev)=>{
+        over = ev.target instanceof Element && ev.target.closest(INTERACTIVE) !== null;
+    }, {
+        passive: true
+    });
+    document.addEventListener("pointerdown", ()=>el.classList.add("press"));
+    document.addEventListener("pointerup", ()=>el.classList.remove("press"));
+    root.addEventListener("pointerleave", ()=>{
+        ring.shown = false;
+        el.classList.remove("on");
+    });
+    root.addEventListener("pointerenter", show);
+    let composited = false;
+    const drawnAt = glide(GLIDE_MS, bezier(...GLIDE_CURVE));
+    const drawn = [
+        0,
+        0
+    ];
+    let placed = "";
+    const place = (cx, cy, t)=>{
+        const val = `${(cx - r - 1).toFixed(2)}px ${(cy - r - 1).toFixed(2)}px`;
+        if (val !== placed) {
+            placed = val;
+            if ("translate" in el.style) el.style.translate = val;
+            else {
+                const [left, top] = val.split(" ");
+                el.style.setProperty("--ring-x", left);
+                el.style.setProperty("--ring-y", top);
+            }
+            if (composited) drawnAt.to(t, cx, cy);
+        }
+        if (!composited) drawnAt.jump(cx, cy);
+        drawnAt.at(t, drawn);
+        ring.x = drawn[0];
+        ring.y = drawn[1];
+    };
+    if (reduced) {
+        clock.subscribe((t)=>{
+            if (!ring.shown) return;
+            const s = trail.newest();
+            place(s.x, s.y, t);
+            el.classList.toggle("over", over);
+        });
+        return;
+    }
+    let rects = [];
+    let stale = true;
+    let measuredAt = 0;
+    invalidate = ()=>{
+        stale = true;
+    };
+    addEventListener("scroll", invalidate, {
+        passive: true,
+        capture: true
+    });
+    addEventListener("resize", invalidate, {
+        passive: true
+    });
+    const measure = ()=>{
+        const clips = new Map();
+        rects = [];
+        for (const t of document.querySelectorAll(INTERACTIVE)){
+            const panel = t.closest(".panel");
+            if (panel && panel.dataset.panel !== panel.closest(".hub")?.dataset.section) continue;
+            if (t.checkVisibility?.({
+                opacityProperty: !panel,
+                visibilityProperty: true
+            }) === false) continue;
+            let b = t.getBoundingClientRect();
+            const wrap = t.closest("[data-scroll]");
+            if (wrap) {
+                let c = clips.get(wrap);
+                if (!c) {
+                    c = wrap.getBoundingClientRect();
+                    clips.set(wrap, c);
+                }
+                const left = Math.max(b.left, c.left);
+                const top = Math.max(b.top, c.top);
+                const right = Math.min(b.right, c.right);
+                const bottom = Math.min(b.bottom, c.bottom);
+                if (right <= left || bottom <= top) continue;
+                b = new DOMRect(left, top, right - left, bottom - top);
+            }
+            rects.push(b);
+        }
+    };
+    const setShape = latch((val)=>{
+        svg.style.transform = val;
+    });
+    const setR = latch((val)=>circle.setAttribute("r", val));
+    const setWeight = latch((val)=>circle.setAttribute("stroke-width", val));
+    const setTransition = latch((val)=>{
+        el.style.transition = val;
+    });
+    const base = "scale 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease";
+    let pullX = 0;
+    let pullY = 0;
+    let grip = 0;
+    let vx = 0;
+    let vy = 0;
+    let angle = 0;
+    let frame = 1 / 120;
+    const capped = safari();
+    const follow = `${base}, translate ${GLIDE_MS}ms cubic-bezier(${GLIDE_CURVE.join(", ")})`;
+    clock.subscribe((t, dt)=>{
+        frame += (dt - frame) * 0.05;
+        composited = capped && frame > 0.014;
+        setTransition(composited ? follow : base);
+        if (!ring.shown || trail.size === 0) return;
+        if (stale && t - measuredAt > 50) {
+            stale = false;
+            measuredAt = t;
+            measure();
+        }
+        const delay = Math.min(18, Math.max(8, 1.25 * trail.interval));
+        trail.at(t - delay, p);
+        trail.velocity(30, v);
+        const lead = Math.min(delay, 8) * Math.exp(-(t - trail.newest().t) / 15);
+        const tx = p[0] + v[0] * lead;
+        const ty = p[1] + v[1] * lead;
+        const k = composited ? 1 : ease(FOLLOW, dt);
+        const px = x;
+        const py = y;
+        x += (tx - x) * k;
+        y += (ty - y) * k;
+        const kv = ease(1 / 0.03, dt);
+        vx += ((x - px) / dt - vx) * kv;
+        vy += ((y - py) / dt - vy) * kv;
+        const speed = Math.hypot(vx, vy);
+        if (speed > 150) angle = Math.atan2(vy, vx);
+        const s = STRETCH_MAX * smoothstep(0, 2500, speed);
+        setShape(s < 0.02 ? "none" : `rotate(${angle.toFixed(3)}rad) scale(${(1 + s).toFixed(3)}, ${(1 - s * 0.45).toFixed(3)})`);
+        const pull = magnetism(tx, ty, rects);
+        const pk = ease(LEAN, dt);
+        pullX += (pull.x - pullX) * pk;
+        pullY += (pull.y - pullY) * pk;
+        place(x + pullX, y + pullY, t);
+        grip += ((over ? 1 : 0) - grip) * ease(GRIP_RATE, dt);
+        setR((r - GRIP * grip).toFixed(2));
+        setWeight((1 + GRIP_WEIGHT * grip).toFixed(2));
+        el.classList.toggle("over", grip > 0.5);
+    });
+}
+
+return { Trail, initCursor, ring };
 })();
 
 // sim/shapes.ts
@@ -3073,7 +3472,7 @@ return modules;
     });
     panel.addEventListener('pointermove',e=>{
       if (!e.isPrimary || (drag && drag.id!==e.pointerId)) return;
-      point(e.clientX,e.clientY,true);
+      if (!ring.live) point(e.clientX,e.clientY,true);
       if (!drag) return;
       const events=e.getCoalescedEvents?.() || [];
       for (const sample of events.length ? events : [e]) {
@@ -3085,7 +3484,7 @@ return modules;
     for (const type of ['pointerup','pointercancel','lostpointercapture']) {
       panel.addEventListener(type,release);
     }
-    panel.addEventListener('pointerleave',()=>point(0,0,false));
+    panel.addEventListener('pointerleave',()=>{if (!ring.live) point(0,0,false);});
     panel.addEventListener('keydown',e=>{
       if (e.altKey || e.ctrlKey || e.metaKey || drag) return;
       const move={ArrowLeft:[-.16,0],ArrowRight:[.16,0],ArrowUp:[0,.16],ArrowDown:[0,-.16],Home:[0,0,true]};
@@ -3116,15 +3515,27 @@ return modules;
       if (paused || !visible || document.hidden || !tick) return;
       const dt=last ? Math.min(1/30,(stamp-last)/1000) : 1/60;
       last=stamp;
+      if (ring.live) point(ring.x,ring.y,ring.shown);
       tick(stamp,dt);
     }
     return {step,resetMotion};
   }
 
+  // Run the crs.so cursor on Vertex's existing animation clock.
+  const { initCursor, ring } = vertexSim.cursor;
+  let cursorTick, cursorLast = 0;
+  if (!matchMedia('(forced-colors: active)').matches) {
+    initCursor({subscribe(fn){cursorTick=fn;}});
+  }
   hero=mountParticles();
 
   let last = 0;
   const frame = stamp => {
+    if (cursorTick && stamp > cursorLast) {
+      const dt = cursorLast ? Math.min(1/30,(stamp-cursorLast)/1000) : 1/60;
+      cursorLast = stamp;
+      cursorTick(stamp,dt);
+    }
     if (hero) hero.step(stamp);
     if(stamp-last>33 && !document.hidden) {
       const dt = Math.min((stamp-last)/1000,.2); last=stamp;
