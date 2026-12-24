@@ -137,7 +137,7 @@ html.no-native-cursor *::after {
   display:grid;grid-auto-flow:column;align-items:center;gap:32px;
   color:var(--secondary);font:300 18px/1.3 Spectral,Georgia,serif;letter-spacing:.018em;
 }
-.site-nav .home-link,#members-toggle {
+.site-nav > a,#members-toggle {
   display:flex;align-items:center;min-height:44px;
   padding:0;border:0;background:none;letter-spacing:inherit;
 }
@@ -148,7 +148,7 @@ html.no-native-cursor *::after {
 }
 #members-toggle[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:4px}
 .site-nav [aria-current],#members-toggle:hover,#members-toggle[aria-expanded="true"],
-.directory-open #members-toggle,.site-nav a:hover{color:#fafafa}
+.members-dropdown.current #members-toggle,.site-nav a:hover{color:#fafafa}
 #members-menu {
   position:absolute;top:100%;right:0;width:178px;padding:6px 0;
   background:#1c1c1c;border:1px solid #343434;
@@ -176,15 +176,17 @@ html.no-native-cursor *::after {
   #members-menu{top:calc(100% + 9px);right:-8px}
   #members-menu a{padding:12px 10px}
 }
-@media (max-width:420px) {
+@media (max-width:515px) {
   .site-header{padding:0 14px 0 8px}
   .site-header .site-nav{gap:16px;font-size:16px}
   .site-header .rail-nav{margin:0 3px}
   .site-header .rail-nav a{width:25px}
 }
-@media (max-width:345px) {
-  .site-header .site-nav{font-size:15px;gap:12px}
-  .site-header .rail-nav a{width:22px}
+@media (max-width:445px) {
+  .site-header .rail-nav{display:none}
+}
+@media (max-width:370px) {
+  .site-header .site-nav{font-size:14px;gap:12px}
   #members-toggle::after{margin-left:6px}
 }
 
@@ -250,6 +252,37 @@ html.no-native-cursor *::after {
   .profile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:29px 16px}
   .profile-name{font-size:16px;line-height:21px;margin-top:11px}
   .profile-role, .profile-major{font-size:13px;line-height:18px;margin-top:3px}
+}
+
+/* Placements share the directory heading and column width. */
+.profile-grid[hidden]{display:none}
+.placements-table {
+  width:100%;border-collapse:collapse;table-layout:fixed;
+  font-size:16px;line-height:1.4;letter-spacing:-.012em;text-align:left;
+}
+.placements-table th,.placements-table td {
+  padding:10px 0;vertical-align:middle;text-align:left;
+  border-bottom:1px solid var(--vertex-divider);
+}
+.placements-table th:first-child {width:71%;padding-right:20px}
+.placements-table thead th {
+  color:var(--text);font-size:14px;font-weight:650;
+  padding-top:0;border-bottom-color:#535353;
+}
+.placements-table tbody th {font-weight:500;text-wrap:balance}
+.placements-table td {color:var(--secondary)}
+@media (hover:hover) {
+  .placements-table tbody tr:hover {background:#1c1c1c}
+}
+@media (max-width:760px) {
+  .placements-table {font-size:15px}
+  .placements-table th:first-child {width:63%}
+}
+@media (max-width:530px) {
+  .placements-table {font-size:14px}
+  .placements-table th:first-child {width:57%;padding-right:12px}
+  .placements-table td {font-size:13px}
+  .placements-table td,.placements-table th:last-child {text-align:right}
 }
 
 /* Bundled fonts: Instrument Sans, Fraunces, Spectral, JetBrains Mono (Mono).
@@ -563,6 +596,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <a href="#members">Members</a>
         </div>
       </div>
+      <a href="#placements" class="placements-link">Placements</a>
     </nav>
   </header>
   <main id="main">
@@ -621,6 +655,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <section class="directory" aria-labelledby="directory-title" hidden>
       <h1 id="directory-title" tabindex="-1"></h1>
       <ul class="profile-grid"></ul>
+      <table class="placements-table" aria-labelledby="directory-title" hidden>
+        <thead>
+          <tr><th scope="col">Company</th><th scope="col">Location</th></tr>
+        </thead>
+        <tbody>
+          <!-- Each row represents one placement, including repeat employers. -->
+          <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
+          <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
+          <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
+          <tr><th scope="row">Millennium Management</th><td>New York City, NY</td></tr>
+          <tr><th scope="row">Jane Street</th><td>New York City, NY</td></tr>
+          <tr><th scope="row">Citadel Securities</th><td>New York City, NY</td></tr>
+          <tr><th scope="row">Hudson River Trading</th><td>New York City, NY</td></tr>
+          <tr><th scope="row">Tower Research Capital</th><td>Chicago, IL</td></tr>
+          <tr><th scope="row">Optiver</th><td>Austin, TX</td></tr>
+          <tr><th scope="row">Advanced Micro Devices (AMD)</th><td>Santa Clara, CA</td></tr>
+          <tr><th scope="row">Advanced Micro Devices (AMD)</th><td>Boxborough, MA</td></tr>
+          <tr><th scope="row">Tenstorrent</th><td>Santa Clara, CA</td></tr>
+          <tr><th scope="row">Salesforce</th><td>San Francisco, CA</td></tr>
+          <tr><th scope="row">Blue Origin</th><td>Austin, TX</td></tr>
+          <tr><th scope="row">Marvell Technology</th><td>Santa Clara, CA</td></tr>
+          <tr><th scope="row">Cisco</th><td>Maynard, MA</td></tr>
+          <tr><th scope="row">Apple</th><td>Santa Clara, CA</td></tr>
+          <tr><th scope="row">Microsoft</th><td>Redmond, WA</td></tr>
+          <tr><th scope="row">Microsoft</th><td>Redmond, WA</td></tr>
+          <tr><th scope="row">JPMorgan Chase</th><td>New York City, NY</td></tr>
+          <tr><th scope="row">Amazon Web Services</th><td>Redmond, WA</td></tr>
+          <tr><th scope="row">Amazon Web Services</th><td>Redmond, WA</td></tr>
+        </tbody>
+      </table>
     </section>
   </main>
 <script>const embeddedArtwork = {};
@@ -4016,7 +4080,7 @@ return modules;
     ['Ethan Hung', 'Computer Engineering', 'Spring 2027'],
     ['Elaine Jiang', 'Computer Science', 'Spring 2027'],
     ['Nithin Palacherla', 'Computer Science & Mathematics', 'Spring 2027'],
-    ['Svanik Palvai', 'Computer Science & Mathematics', 'Spring 2027'],
+    ['Sunny Palvai', 'Computer Science & Mathematics', 'Spring 2027'],
     ['Tvisha Talwar', 'Computer Science', 'Spring 2027'],
     ['Ryu Tran', 'Computer Engineering', 'Spring 2027']
   ];
@@ -4024,13 +4088,15 @@ return modules;
   members.sort(([a], [b]) => surname(a).localeCompare(surname(b), 'en') || a.localeCompare(b, 'en'));
   const directories = {
     'executive-board': {title:'Executive Board', people:board},
-    'members': {title:'Members', people:members}
+    'members': {title:'Members', people:members},
+    'placements': {title:'Placements'}
   };
   const homeView = document.getElementById('home-view');
   const directory = document.querySelector('.directory');
   const title = document.getElementById('directory-title');
   const profiles = directory.querySelector('.profile-grid');
-  const homeLink = document.querySelector('.home-link');
+  const placements = directory.querySelector('.placements-table');
+  const navLinks = document.querySelectorAll('.site-nav a');
   const dropdown = document.querySelector('.members-dropdown');
   const trigger = document.getElementById('members-toggle');
   const menu = document.getElementById('members-menu');
@@ -4119,16 +4185,20 @@ return modules;
     directory.hidden = !page;
     document.title = page ? page.title + ' | Vertex' : 'Vertex';
     skip.href = page ? '#directory-title' : '#main';
-    if (page) homeLink.removeAttribute('aria-current');
-    else homeLink.setAttribute('aria-current','page');
-    for (const link of items) {
-      if (link.hash === location.hash) link.setAttribute('aria-current','page');
+    dropdown.classList.toggle('current', !!(page && page.people));
+    const currentHash = page ? location.hash : '#top';
+    for (const link of navLinks) {
+      if (link.hash === currentHash) link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
     }
     if (page) {
       title.textContent = page.title;
-      profiles.dataset.view = key;
-      drawRoster(page);
+      placements.hidden = key !== 'placements';
+      profiles.hidden = !page.people;
+      if (page.people) {
+        profiles.dataset.view = key;
+        drawRoster(page);
+      }
     }
     if (page || returning) {
       const root = document.documentElement;
