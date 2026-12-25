@@ -3815,6 +3815,7 @@ async function build() {
     return {
         device,
         format,
+        software: adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter,
         pipeline,
         bindGroup,
         advance: step,
@@ -3935,7 +3936,68 @@ function attachGpu(gpu, canvas, instances = COUNT) {
         }
     };
 }
-return { gpuNow, acquireGpu, onGpuLost, attachGpu };
+// The map has its own path simulation, but can share the site's compiled
+// instanced dot shader. Keep the map buffers separate from both 3D scenes.
+function dotBatch(gpu, canvas, capacity) {
+    const ctx = canvas.getContext("webgpu");
+    if (!ctx) return null;
+    const {device, pipeline, format} = gpu;
+    ctx.configure({device, format, alphaMode:"premultiplied"});
+    const data = new Float32Array(capacity * MARK_BYTES / 4);
+    const vertices = device.createBuffer({
+        size:data.byteLength, usage:GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+    });
+    const params = new Float32Array(FLOATS);
+    params[12] = params[13] = params[14] = 238 / 255;
+    const uniform = device.createBuffer({
+        size:params.byteLength, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+    const group = device.createBindGroup({
+        layout:pipeline.getBindGroupLayout(0),
+        entries:[{binding:0,resource:{buffer:uniform}}]
+    });
+    let count = 0, pixels = 1;
+    return {
+        resize(width,height,dpr) {
+            canvas.width = params[0] = width;
+            canvas.height = params[1] = height;
+            pixels = dpr;
+            device.queue.writeBuffer(uniform,0,params);
+        },
+        add(x,y,side,alpha) {
+            // Mark.pos and Mark.look. A zero tail draws a round grain.
+            const k = count++ * (MARK_BYTES / 4);
+            data[k+4] = x * pixels;
+            data[k+5] = y * pixels;
+            const radius = side * pixels / Math.sqrt(Math.PI);
+            const r = Math.max(.7,radius);
+            data[k+8] = r;
+            data[k+9] = alpha * radius * radius / (r*r);
+        },
+        draw() {
+            device.queue.writeBuffer(vertices,0,data.buffer,0,count*MARK_BYTES);
+            const encoder = device.createCommandEncoder();
+            const pass = encoder.beginRenderPass({colorAttachments:[{
+                view:ctx.getCurrentTexture().createView(), loadOp:"clear",
+                clearValue:[0,0,0,0], storeOp:"store"
+            }]});
+            pass.setPipeline(pipeline);
+            pass.setBindGroup(0,group);
+            pass.setVertexBuffer(0,vertices);
+            pass.draw(4,count);
+            pass.end();
+            device.queue.submit([encoder.finish()]);
+            count = 0;
+        },
+        destroy() {
+            canvas.remove();
+            vertices.destroy();
+            uniform.destroy();
+            ctx.unconfigure();
+        }
+    };
+}
+return { gpuNow, acquireGpu, onGpuLost, attachGpu, dotBatch };
 })();
 
 // sim/index.ts
@@ -4386,7 +4448,7 @@ return modules;
     }
     if (globe && !aboutView.hidden) globe.step(stamp);
     else if (hero && !homeView.hidden) hero.step(stamp);
-    else if (placementMap && !directory.hidden && !directories.placements.view.hidden && !paused && !document.hidden) {
+    else if (placementMap && !directory.hidden && !directories.placements.view.hidden && !document.hidden) {
       placementMap.step(stamp);
     }
     if(stamp-last>33 && !document.hidden) {
@@ -4757,7 +4819,10 @@ return modules;
     const rows = [...table.tBodies[0].rows];
     let pinned = null, active = null;
     let w = 0, h = 0, scale = 1, left = 0, top = 0, dpr = 1;
-    let visible = false, last = 0, time = 0;
+    let visible = false, dirty = true, last = 0, time = 0;
+    let pointer = null, bounds = null;
+    const pixelRatio = () => Math.min(2,window.devicePixelRatio||1);
+    const coarse = matchMedia('(pointer: coarse)').matches;
 
     // Count placements from the table, including multiple offers at one company.
     for (const row of rows) {
@@ -4774,16 +4839,22 @@ return modules;
     const states = new Set(cities.map(city => city.state));
     const countText = n => n + (n === 1 ? ' placement' : ' placements');
     function show(city) {
+      const previous = active;
       active = city;
-      for (const item of cities) {
-        item.button.classList.toggle('is-active', item === city);
-        item.button.setAttribute('aria-pressed', String(pinned === item));
-        item.rows.forEach(row => {
-          row.classList.toggle('is-active', item === city);
-          row.cells[1].firstChild.setAttribute('aria-pressed',String(pinned === item));
-        });
+      function mark(item) {
+        const on = item === active, pressed = String(item === pinned);
+        item.button.classList.toggle('is-active',on);
+        item.button.setAttribute('aria-pressed',pressed);
+        for (const row of item.rows) {
+          row.classList.toggle('is-active',on);
+          row.cells[1].firstChild.setAttribute('aria-pressed',pressed);
+        }
       }
-      if (w && !view.hidden) paint(0);
+      if (previous && previous !== city) mark(previous);
+      if (city) mark(city);
+      // Enter, leave, blur and focus can all fire in a single frame.
+      // Update accessible state immediately but draw only on the frame clock.
+      dirty = true;
     }
     function select(city) {
       pinned = pinned === city ? null : city;
@@ -4830,9 +4901,10 @@ return modules;
     let centerY = 0;
     function centerMap() {
       if (directory.hidden || view.hidden || !sideBySide.matches) return;
-      const bounds = table.getBoundingClientRect();
-      const midpoint = (Math.max(0,bounds.top)+Math.min(innerHeight,bounds.bottom))*.5;
+      const tableRect = table.getBoundingClientRect();
+      const midpoint = (Math.max(0,tableRect.top)+Math.min(innerHeight,tableRect.bottom))*.5;
       if (midpoint !== centerY) {
+        bounds = null;
         centerY = midpoint;
         figure.style.setProperty('--map-center',midpoint+'px');
       }
@@ -4844,6 +4916,7 @@ return modules;
     // Separating the labels from the markers keeps neighboring cities selectable.
     function layout() {
       if (directory.hidden || view.hidden) return;
+      bounds = null;
       w = stage.clientWidth;
       if (!w) return;
       const compact = w<455;
@@ -4853,7 +4926,8 @@ return modules;
       const step = small ? 33 : 37;
       // Reserve only the space the labels need on the two coasts.
       // The DC callout sits south of the widest part of the coast.
-      const gutter = Math.max(...cities.filter(c => c.state !== 'DC').map(c => c.button.offsetWidth));
+      for (const c of cities) c.labelWidth = c.button.offsetWidth;
+      const gutter = Math.max(...cities.filter(c => c.state !== 'DC').map(c => c.labelWidth));
       left = compact ? w*.085 : gutter + 3;
       const right = compact ? w*.112 : gutter + 4;
       scale = (w-left-right)/1000;
@@ -4869,7 +4943,7 @@ return modules;
       const place = (name,x,y,align,edge) => {
         const city = byName.get(name);
         if (!city) return;
-        const el = city.button, width = el.offsetWidth;
+        const el = city.button, width = city.labelWidth;
         const start = Math.max(0,Math.min(w-width,x-align*width));
         el.style.left = start+'px';
         el.style.top = (y-16)+'px';
@@ -4881,7 +4955,9 @@ return modules;
         if (edge==='top') city.endY = y-13;
       };
       if (compact) {
-        place('Redmond, WA',Math.max(111,w*.32),18,.5,'bottom');
+        const redmondMin = (byName.get('San Francisco, CA')?.labelWidth || 0) +
+          (byName.get('Redmond, WA')?.labelWidth || 0)/2 + 4;
+        place('Redmond, WA',Math.max(redmondMin,111,w*.32),18,.5,'bottom');
         place('Bellevue, WA',w*.158,58,.5,'bottom');
         place('San Francisco, CA',0,18,0,'bottom');
         place('Santa Clara, CA',0,h-74,0,'top');
@@ -4931,18 +5007,26 @@ return modules;
           b.px+=dx*push; b.py+=dy*push;
         }
       }
-      dpr = Math.min(2.5,Math.max(1.5,window.devicePixelRatio||1));
+      dpr = pixelRatio();
       canvas.width = Math.ceil(w*dpr);
       canvas.height = Math.ceil(h*dpr);
       ctx.setTransform(dpr,0,0,dpr,0,0);
+      cacheMarkers();
+      if (batch) {
+        try { batch.resize(canvas.width,canvas.height,dpr); }
+        catch { dropBatch(); }
+      }
       if (!streams.length) prepare();
-      paint(0);
+      dirty = true;
       vertexSim.cursor.invalidateTargets();
     }
 
-    let pointer = null;
+    const canvasBounds = () => bounds || (bounds = canvas.getBoundingClientRect());
+    const invalidateBounds = () => {bounds = null;};
+    window.addEventListener('scroll',invalidateBounds,{passive:true});
+    window.addEventListener('resize',invalidateBounds);
     const nearest = e => {
-      const b = canvas.getBoundingClientRect();
+      const b = canvasBounds();
       let best = e.pointerType==='touch' ? 22 : 14, result = null;
       for (const c of cities) {
         const distance = Math.hypot(c.px - (e.clientX-b.left), c.py - (e.clientY-b.top));
@@ -4954,7 +5038,7 @@ return modules;
       if (e.pointerType==='touch') return;
       pointer = {x:e.clientX,y:e.clientY};
       const city = nearest(e);
-      canvas.style.cursor = city && !ring.live ? 'pointer' : '';
+      if (!ring.live) canvas.style.cursor = city ? 'pointer' : '';
       preview(city);
     },{passive:true});
     const leave = () => {pointer=null;preview(null);};
@@ -4964,15 +5048,29 @@ return modules;
     canvas.addEventListener('pointerdown',e=>{hit=nearest(e);},{passive:true});
     canvas.addEventListener('click',e=>{select(hit || nearest(e));hit=null;});
     window.addEventListener('blur',leave);
+    const needsLayout = () => stage.clientWidth !== w || dpr !== pixelRatio() ||
+      cities.some(c => c.button.offsetWidth !== c.labelWidth);
     let resizeFrame = 0;
-    new ResizeObserver(()=>{
-      if (stage.clientWidth && stage.clientWidth !== w && !resizeFrame) {
-        resizeFrame = requestAnimationFrame(()=>{
-          resizeFrame = 0;
-          if (stage.clientWidth !== w) layout();
-        });
-      }
-    }).observe(stage);
+    function queueLayout() {
+      if (resizeFrame || directory.hidden || view.hidden || !needsLayout()) return;
+      resizeFrame = requestAnimationFrame(()=>{
+        resizeFrame = 0;
+        if (needsLayout()) layout();
+      });
+    }
+    // The embedded font can finish loading after a direct #placements visit.
+    const sizes = new ResizeObserver(queueLayout);
+    sizes.observe(stage);
+    for (const city of cities) sizes.observe(city.button);
+    // Changing displays can change pixel density without a CSS size change.
+    function watchResolution() {
+      const query = matchMedia('(resolution: '+window.devicePixelRatio+'dppx)');
+      query.addEventListener('change',()=>{
+        queueLayout();
+        watchResolution();
+      },{once:true});
+    }
+    watchResolution();
     new IntersectionObserver(([entry])=>{
       visible = entry.isIntersecting;
       if (!visible) {pointer=null;last=0;}
@@ -5013,9 +5111,10 @@ return modules;
         const grains = [];
         for (let i=0;i<count;i++) {
           const dust = random()<.19;
+          const u=(i+random())*n/count, rate=speed*(.74+random()*.52);
+          const phase=tau*random(), rad=width*Math.sqrt(random())*(dust?1.85:1);
           grains.push({
-            u:(i+random())*n/count,rate:speed*(.74+random()*.52),
-            phase:tau*random(),rad:width*Math.sqrt(random())*(dust?1.85:1),
+            u,rate,rx:rad*Math.cos(phase),ry:rad*Math.sin(phase),
             alpha:(.36+.64*random())*(dust ? .45 : 1),size:1.22+random()*1.66,
             dx:0,dy:0,vx:0,vy:0
           });
@@ -5048,16 +5147,74 @@ return modules;
         if (ink) flecks.push({x,y,ink,phase:tau*random(),r:1+1.5*random(),a:.056+random()*.245});
       }
       for (let i=0;i<135;i++) spark.push({p:random(),angle:random()*tau,size:.45+random()});
+      // Precompute state outlines once so the first hover is just a selection.
+      for (const [code,state] of highlights) trace(geo.states[code],1.55,3.4,state.edge);
+      if (!reducedMotion.matches) {
+        vertexSim.gpu.acquireGpu().then(startBatch).catch(()=>{/* Canvas fallback stays active. */});
+      }
+    }
+
+    // Render the sand under the existing 2D labels and beacons. The top
+    // canvas keeps all pointer events, including if GPU setup fails.
+    let batch = null;
+    function dropBatch() {
+      if (!batch) return;
+      const previous = batch;
+      batch = null;
+      dirty = true;
+      previous.destroy();
+    }
+    function startBatch(gpu) {
+      // Emulated WebGPU is often slower than drawing the smaller pool directly.
+      if (!gpu || gpu.software || batch) return;
+      const layer = document.createElement('canvas');
+      layer.setAttribute('aria-hidden','true');
+      layer.style.cssText = 'pointer-events:none;z-index:-1';
+      const count = list => list.reduce((n,s)=>n+s.grains.length,0);
+      const capacity = flecks.length + count(streams) +
+        Math.max(0,...Array.from(highlights.values(),s=>count(s.edge)));
+      const next = vertexSim.gpu.dotBatch(gpu,layer,capacity);
+      if (!next) return;
+      batch = next;
+      gpu.device.lost.then(dropBatch);
+      try {
+        batch.resize(canvas.width,canvas.height,dpr);
+        canvas.after(layer);
+        dirty = true;
+      } catch { dropBatch(); }
+    }
+
+    function cacheMarkers() {
+      function radial(c,r,color,alpha) {
+        const g = ctx.createRadialGradient(c.px,c.py,0,c.px,c.py,r);
+        g.addColorStop(0,'rgba('+color+','+alpha+')');
+        g.addColorStop(1,'rgba('+color+',0)');
+        return g;
+      }
+      for (const c of cities) {
+        const r = w<500 ? .64 : .91;
+        c.shade = radial(c,w<500?9:15,'20,20,20',.92);
+        c.glow = radial(c,r*14,'255,255,255',.30);
+        c.selectedGlow = radial(c,r*1.85*14,'255,255,255',.52);
+        const line = new Path2D();
+        line.moveTo(c.anchorX,c.anchorY);
+        line.lineTo(c.px,c.py);
+        if (c.elbow) {
+          line.lineTo(...c.elbow);
+          line.lineTo(c.elbow[0],c.endY);
+        }
+        line.lineTo(c.endX,c.endY);
+        c.line = line;
+      }
     }
 
     let prevX, prevY, dragX=0, dragY=0;
     function paint(dt) {
       ctx.clearRect(0,0,w,h);
       const focus = active && highlights.get(active.state);
-      if (focus && !focus.edge.length) trace(geo.states[active.state],1.55,3.4,focus.edge);
       const decay = Math.exp(-WAKE_W0*dt);
       const tip = pointer && !paused ? (ring.live && ring.shown ? ring : pointer) : null;
-      const rect = tip && canvas.getBoundingClientRect();
+      const rect = tip && canvasBounds();
       const mx = tip && tip.x-rect.left, my = tip && tip.y-rect.top;
       if (dt) {
         const ease = 1-Math.exp(-dt/.04);
@@ -5067,27 +5224,39 @@ return modules;
         prevX=mx; prevY=my;
       }
       const unit = Math.max(.28,scale);
+      // The GPU takes every grain. With Canvas 2D, use an evenly spaced
+      // subset and preserve total ink by scaling side length by sqrt(stride).
+      const stride = batch || (reducedMotion.matches && paused) ? 1 : coarse ? 5 : 3;
+      const spread = Math.sqrt(stride);
+      const cos = Math.cos(time*1.54), sin = Math.sin(time*1.54);
       ctx.fillStyle='#eee';
-      for (const p of flecks) {
+      const dot = batch ? batch.add : (x,y,side,alpha) => {
+        const d = side*spread;
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(x-d*.5,y-d*.5,d,d);
+      };
+      for (let i=0;i<flecks.length;i+=stride) {
+        const p = flecks[i];
         const a = time*.64+p.phase;
         const size = p.r*unit;
         const selected = focus && p.ink===focus.ink;
-        ctx.globalAlpha = p.a*(selected?2.9:p.ink>20?1:.44)*(.73+.27*Math.sin(a));
-        ctx.fillRect(left+p.x*scale+Math.cos(a)*1.5,top+p.y*scale+Math.sin(a)*1.5,size,size);
+        const dy = Math.sin(a);
+        const alpha = p.a*(selected?2.9:p.ink>20?1:.44)*(.73+.27*dy);
+        dot(left+p.x*scale+Math.cos(a)*1.5+size*.5,top+p.y*scale+dy*1.5+size*.5,size,alpha);
       }
       function flow(stream,highlight) {
         const {xs,ys,n,loop,grains} = stream;
         const brightness = highlight ? 1 : loop ? .76 : .52;
         const diameter = unit*(loop ? 1.08 : 1.01);
-        for (const p of grains) {
+        for (let i=0;i<grains.length;i+=stride) {
+          const p=grains[i];
           const dist = p.u+time*p.rate;
           const d = dist-n*Math.floor(dist/n);
           const k = Math.floor(d), f = d-k;
           const alongX = xs[k]+f*(xs[k+1]-xs[k]);
           const alongY = ys[k]+f*(ys[k+1]-ys[k]);
-          const phase = p.phase+time*1.54;
-          const x = left+alongX*scale + unit*p.rad*Math.cos(phase);
-          const y = top+alongY*scale + unit*p.rad*Math.sin(phase);
+          const x = left+alongX*scale + unit*(p.rx*cos-p.ry*sin);
+          const y = top+alongY*scale + unit*(p.rx*sin+p.ry*cos);
           if (dt && ((tip && Math.abs(x-mx)<45 && Math.abs(y-my)<45) || p.dx || p.dy)) {
             if (!loop && d<dt*p.rate) p.dx=p.dy=p.vx=p.vy=0;
             wakeForce(x+p.dx-mx,y+p.dy-my,dragX,dragY,tip ? 1:0,.87,force);
@@ -5099,46 +5268,33 @@ return modules;
           const light=.5+.5*Math.sin(alongX*.017+alongY*.011-time*1.02);
           const shine=highlight ? .95 : (loop ? .46+.5*light*light : .61+.37*light*light);
           const size=diameter*p.size*(.92+.12*light);
-          ctx.globalAlpha = p.alpha*brightness*shine;
-          ctx.fillRect(x+p.dx-size*.5,y+p.dy-size*.5,size,size);
+          dot(x+p.dx,y+p.dy,size,p.alpha*brightness*shine);
         }
       }
       for (const stream of streams) flow(stream,false);
       if (focus) for (const stream of focus.edge) flow(stream,true);
+      if (batch) {
+        try { batch.draw(); }
+        catch { dropBatch(); }
+      }
       ctx.globalAlpha=1;
-      // A little negative space lets the markers read against busy coastlines.
-      ctx.globalCompositeOperation='destination-out';
+      // Leave contrast around the markers on both rendering paths.
+      const r = w<500 ? 9 : 15;
       for (const c of cities) {
-        const r = w<500 ? 9 : 15;
-        const shade = ctx.createRadialGradient(c.px,c.py,0,c.px,c.py,r);
-        shade.addColorStop(0,'rgba(0,0,0,.92)');
-        shade.addColorStop(1,'rgba(0,0,0,0)');
-        ctx.fillStyle=shade;
+        ctx.fillStyle=c.shade;
         ctx.fillRect(c.px-r,c.py-r,2*r,2*r);
       }
-      ctx.globalCompositeOperation='source-over';
       for (const c of cities) {
-        ctx.beginPath();
-        ctx.moveTo(c.anchorX,c.anchorY);
-        ctx.lineTo(c.px,c.py);
-        if (c.elbow) {
-          ctx.lineTo(...c.elbow);
-          ctx.lineTo(c.elbow[0],c.endY);
-        }
-        ctx.lineTo(c.endX,c.endY);
         ctx.lineWidth=c===active ? 1.15 : .8;
         ctx.strokeStyle=c===active ? '#efefef' : '#686868';
-        ctx.stroke();
+        ctx.stroke(c.line);
       }
       function beacon(c,selected) {
         const phase = time*.52 + c.y*.027;
         const pulse = phase%1;
         const r = (w<500 ? .64 : .91) * (selected ? 1.85 : 1);
         const amount = selected ? spark.length : 37+4*c.rows.length;
-        const glow = ctx.createRadialGradient(c.px,c.py,0,c.px,c.py,r*14);
-        glow.addColorStop(0,selected?'rgba(255,255,255,.52)':'rgba(255,255,255,.30)');
-        glow.addColorStop(1,'rgba(255,255,255,0)');
-        ctx.fillStyle=glow;
+        ctx.fillStyle=selected ? c.selectedGlow : c.glow;
         ctx.fillRect(c.px-14*r,c.py-14*r,28*r,28*r);
         ctx.fillStyle='#fff';
         for (let i=0;i<amount;i++) {
@@ -5153,9 +5309,11 @@ return modules;
         ctx.globalAlpha=1;
         ctx.beginPath();
         ctx.arc(c.px,c.py,(4.7+pulse*8)*r,0,2*Math.PI);
-        ctx.strokeStyle='rgba(255,255,255,'+((1-pulse)*(selected ? .8 : .52))+')';
+        ctx.strokeStyle='#fff';
+        ctx.globalAlpha=(1-pulse)*(selected ? .8 : .52);
         ctx.lineWidth=.85;
         ctx.stroke();
+        ctx.globalAlpha=1;
         ctx.beginPath();
         ctx.arc(c.px,c.py,selected ? 3.2 : w<500 ? 1.8 : 2.45,0,2*Math.PI);
         ctx.fill();
@@ -5172,15 +5330,21 @@ return modules;
     return {
       open() {
         last = 0;
-        if (!w || stage.clientWidth !== w) layout();
+        bounds = null;
+        if (!w || needsLayout()) layout();
         centerMap();
         show(null);
       },
-      close() { pinned = active = pointer = null; last = 0; },
+      close() {
+        pinned = pointer = hit = prevX = prevY = null;
+        dragX = dragY = last = 0;
+        show(null);
+      },
       step(stamp) {
-        if (!visible) return;
-        const dt = last ? Math.min(1/30,(stamp-last)/1000) : 1/60;
-        last = stamp;
+        if (!visible || !w || (paused && !dirty)) return;
+        const dt = paused ? 0 : last ? Math.min(1/30,(stamp-last)/1000) : 1/60;
+        last = paused ? 0 : stamp;
+        dirty = false;
         time += dt;
         paint(dt);
       }
