@@ -309,7 +309,9 @@ html.no-native-cursor *::after {
 @media (min-width:581px) and (max-width:760px) {
   .cohort .profile-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
   .cohort li {grid-column:span 2}
-  .cohort li:nth-child(3n+1):nth-last-child(2){grid-column:2 / span 2}
+  /* Start Fall with the president and EVP together so the sector heads and later trios stay together. */
+  #fall-roster li:first-child:nth-last-child(3n+2),
+  #spring-roster li:nth-child(3n+1):nth-last-child(2){grid-column:2 / span 2}
   .cohort li:nth-child(3n+1):last-child{grid-column:3 / span 2}
 }
 @media (min-width:761px) {
@@ -4586,17 +4588,17 @@ return modules;
     ['Neel Maddu', 'Computer Science', 'Founding Class'],
     ['Aaron Hung', 'Computer Science & Biochemistry', 'Founding Class'],
     ['Ethan Chen', 'Mathematics', 'Founding Class'],
-    ['Vasu Lakshmanan', 'Industrial Engineering', 'Founding Class'],
     ['Kevin Sinclair', 'Computer Engineering', 'Founding Class'],
-    ['Khai Tran', 'Computer Engineering', 'Founding Class'],
     ['Niki Hu', 'Computer Science', 'Founding Class'],
     ['Eric Li', 'Computer Science', 'Founding Class'],
+    ['Vinay Singamsetty', 'Computer Science', 'Founding Class'],
+    ['Khai Tran', 'Computer Engineering', 'Founding Class'],
+    ['Vasu Lakshmanan', 'Industrial Engineering', 'Founding Class'],
     ['Kevin Luo', 'Computer Engineering', 'Founding Class'],
     ['Joyce Wang', 'Electrical Engineering', 'Founding Class'],
     ['Anshul Gokul', 'Computer Science & Mathematics', 'Founding Class'],
     ['Eric Nguyen', 'Electrical Engineering & Computer Science', 'Founding Class'],
     ['Selina Fang', 'Computer Science & Mathematics', 'Founding Class'],
-    ['Vinay Singamsetty', 'Computer Science', 'Founding Class'],
     ['Tuyen Nguyen', 'Computer Science & Mathematics', 'Founding Class'],
     ['Matthew Chou', 'Electrical Engineering', 'Founding Class']
   ];
