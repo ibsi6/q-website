@@ -356,6 +356,8 @@ html.no-native-cursor *::after {
 }
 .bio-headline {font-weight:560;font-size:20px;line-height:1.3;letter-spacing:-.02em}
 .bio-headline.placement {text-wrap:balance}
+.bio-previous {margin-top:4px;color:var(--secondary);font-size:clamp(14px,2vw,16px);line-height:1.35;letter-spacing:-.012em;}
+.bio-previous span {display:inline-block;max-width:100%}
 .bio-cohort {color:var(--muted);font-size:15px;margin-top:3px}
 .bio-details {margin:36px 0 0}
 .bio-details dt {
@@ -1135,6 +1137,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <header class="bio-heading">
             <h1 id="member-name" tabindex="-1"></h1>
             <p class="bio-headline"></p>
+            <p class="bio-previous" hidden>Previously at <span></span></p>
             <p class="bio-cohort"></p>
           </header>
           <dl class="bio-details">
@@ -4732,6 +4735,7 @@ return modules;
     ['Aaron Hung', {
       slug:'aaron-hung',
       headline:"Incoming Quantitative Developer",
+      previousEmployer:"Hudson River Trading",
       hometown:'Taipei, Taiwan',
       involvements:'Head Teaching Assistant, CS 2200: Systems and Networks',
       linkedin:'https://www.linkedin.com/in/chia-chien-hung/'
@@ -4971,6 +4975,9 @@ return modules;
     headline.classList.toggle('placement', !!profile.headline);
     profileView.querySelector('.bio-details').hidden =
       !(profile.hometown || profile.positions?.length || profile.involvements);
+    const previous = profileView.querySelector('.bio-previous');
+    previous.hidden = !profile.previousEmployer;
+    previous.querySelector('span').textContent = profile.previousEmployer || '';
     for (const field of ['cohort','hometown','involvements']) {
       profileView.querySelector('.bio-' + field).textContent = profile[field] || '';
     }
