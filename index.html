@@ -382,7 +382,8 @@ html.no-native-cursor *::after {
 .bio-heading h1::after {
   content:"";display:block;width:80px;height:1px;background:#878787;margin:17px 0;
 }
-.bio-major {font-weight:560;font-size:20px;line-height:1.3;letter-spacing:-.02em}
+.bio-headline {font-weight:560;font-size:20px;line-height:1.3;letter-spacing:-.02em}
+.bio-headline.placement {text-wrap:balance}
 .bio-cohort {color:var(--muted);font-size:15px;margin-top:3px}
 .bio-details {margin:36px 0 0}
 .bio-details dt {
@@ -420,7 +421,7 @@ html.no-native-cursor *::after {
   .profile-back {margin-bottom:16px}
   .bio-layout {grid-template-columns:36% 58%}
   .bio-heading h1 {font-size:36px}
-  .bio-major {font-size:18px}
+  .bio-headline {font-size:18px}
 }
 @media (max-width:600px) {
   #member-profile {max-width:430px}
@@ -428,10 +429,15 @@ html.no-native-cursor *::after {
   .bio-copy {display:contents}
   .bio-heading h1 {font-size:clamp(27px,7.5vw,36px)}
   .bio-heading h1::after {width:46px;margin:12px 0}
-  .bio-major {font-size:clamp(15px,4vw,18px)}
+  .bio-headline {font-size:clamp(15px,4vw,18px)}
   .bio-cohort {font-size:14px}
   .bio-details {grid-column:1/-1;border-top:1px solid #383838;padding-top:26px}
   .bio-details dd + dt {margin-top:24px}
+}
+
+@media (max-width:360px) {
+  .bio-layout:has(.bio-headline.placement) {grid-template-columns:31% 65%}
+  .bio-headline.placement {font-size:clamp(14px,4.2vw,15px)}
 }
 
 /* About shares the homepage type and the directory navigation. */
@@ -1072,7 +1078,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="bio-copy">
           <header class="bio-heading">
             <h1 id="member-name" tabindex="-1"></h1>
-            <p class="bio-major"></p>
+            <p class="bio-headline"></p>
             <p class="bio-cohort"></p>
           </header>
           <dl class="bio-details">
@@ -4618,10 +4624,11 @@ return modules;
     'members': {title:'Members', view:document.getElementById('member-cohorts')},
     'placements': {title:'Placements', view:directory.querySelector('.placement-view')}
   };
-  // Add a bio by roster name to enable its URL and both directory links.
+  // The headline is only for this profile. When omitted, the profile shows the member's major.
   const bios = new Map([
     ['Chris Vuong', {
       slug:'chris-vuong',
+      headline:"Incoming HFT FPGA Engineer",
       hometown:'San Jose, CA',
       positions:['President (Current)', 'Hardware (ASIC/FPGA) Sector Head'],
       involvements:'Vietnamese Student Association',
@@ -4630,6 +4637,7 @@ return modules;
     }],
     ['Ibrahim Siddiqui', {
       slug:'ibrahim-siddiqui',
+      headline:"Incoming Quantitative Researcher",
       hometown:'Irvine, CA',
       positions:['Executive Vice President (Current)', 'Quantitative Research Sector Head'],
       involvements:'Poker @ Georgia Tech',
@@ -4638,6 +4646,7 @@ return modules;
     }],
     ['Henry Yu', {
       slug:'henry-yu',
+      headline:"Incoming Quantitative Trader @ Susquehanna International Group",
       hometown:'Cumming, GA',
       positions:['Quantitative Trading Sector Head'],
       involvements:'Competitive Programming @ Georgia Tech',
@@ -4646,6 +4655,7 @@ return modules;
     }],
     ['Raymond Yao', {
       slug:'raymond-yao',
+      headline:"Incoming Quantitative Trader @ Susquehanna International Group",
       hometown:'Columbus, GA',
       positions:['Quantitative Trading Sector Head'],
       involvements:'RoboJackets, RoboWrestling',
@@ -4654,14 +4664,20 @@ return modules;
     }],
     ['Neel Maddu', {
       slug:'neel-maddu',
+      headline:"Incoming Software Engineer @ Amazon, JPMorgan Chase",
       hometown:'Cumming, GA',
       positions:['Software Development Sector Head'],
       involvements:'iOS Club @ Georgia Tech',
       linkedin:'https://www.linkedin.com/in/neel-maddu/',
       email:'nmaddu3@gatech.edu'
     }],
+    ['Aaron Hung', {
+      slug:'aaron-hung',
+      headline:"Incoming Quantitative Developer",
+    }],
     ['Ethan Chen', {
       slug:'ethan-chen',
+      headline:"Incoming Quantitative Researcher",
       hometown:'Atlanta, GA',
       involvements:'',
       linkedin:'https://www.linkedin.com/in/ethanc27/',
@@ -4669,6 +4685,7 @@ return modules;
     }],
     ['Niki Hu', {
       slug:'niki-hu',
+      headline:"Incoming HFT FPGA Engineer @ Belvedere Trading",
       hometown:'Hangzhou',
       involvements:'',
       linkedin:'https://www.linkedin.com/in/niki-hu/',
@@ -4676,6 +4693,7 @@ return modules;
     }],
     ['Kevin Sinclair', {
       slug:'kevin-sinclair',
+      headline:"Incoming Systems Software Engineer @ NVIDIA",
       hometown:'Lawrenceville, GA',
       involvements:'',
       linkedin:'https://www.linkedin.com/in/kevinbui05',
@@ -4683,6 +4701,7 @@ return modules;
     }],
     ['Khai Tran', {
       slug:'khai-tran',
+      headline:"Incoming SoC Design-for-Test Engineer @ Advanced Micro Devices (AMD)",
       hometown:'Sandy Springs, GA',
       involvements:'SiliconJackets',
       linkedin:'https://www.linkedin.com/in/khai-tran-509212265',
@@ -4690,6 +4709,7 @@ return modules;
     }],
     ['Kevin Luo', {
       slug:'kevin-luo',
+      headline:"Incoming PCIe Verification Engineer @ Tenstorrent",
       hometown:'Chandler, AZ',
       involvements:'SiliconJackets',
       linkedin:'https://www.linkedin.com/in/kevin-luo7/',
@@ -4697,6 +4717,7 @@ return modules;
     }],
     ['Eric Li', {
       slug:'eric-li',
+      headline:"Quantitative Developer @ Susquehanna International Group",
       hometown:'Johns Creek, GA',
       involvements:'Chinese Student Association, Competitive Programming @ Georgia Tech',
       linkedin:'https://www.linkedin.com/in/ericli2005/',
@@ -4704,13 +4725,19 @@ return modules;
     }],
     ['Eric Nguyen', {
       slug:'eric-nguyen',
+      headline:"Incoming Software Engineer @ Microsoft",
       hometown:'San Jose, CA',
       involvements:'',
       linkedin:'https://www.linkedin.com/in/ericnguyen6/',
       email:'eric_nguyen@berkeley.edu'
     }],
+    ['Selina Fang', {
+      slug:'selina-fang',
+      headline:"Incoming Software Engineer @ Salesforce",
+    }],
     ['Vinay Singamsetty', {
       slug:'vinay-singamsetty',
+      headline:"Incoming Quantitative Developer @ Citadel Securities",
       hometown:'San Jose, CA',
       involvements:'',
       linkedin:'https://www.linkedin.com/in/vinay-singamsetty-3b8711320/',
@@ -4718,6 +4745,7 @@ return modules;
     }],
     ['Joyce Wang', {
       slug:'joyce-wang',
+      headline:"Incoming ASIC Physical Design Engineer @ Blue Origin, Marvell Technology",
       hometown:'Shanghai, China',
       involvements:'SiliconJackets, Vietnamese Student Association',
       linkedin:'https://www.linkedin.com/in/9yceee/',
@@ -4725,6 +4753,7 @@ return modules;
     }],
     ['Anshul Gokul', {
       slug:'anshul-gokul',
+      headline:"Machine Learning Researcher @ DeepGrove",
       hometown:'Atlanta, GA',
       involvements:'Chess @ Georgia Tech',
       linkedin:'https://www.linkedin.com/in/anshul-gokul-b891b0265/',
@@ -4732,6 +4761,7 @@ return modules;
     }],
     ['Tuyen Nguyen', {
       slug:'tuyen-nguyen',
+      headline:"Machine Learning Researcher @ Anima AI + Science Lab",
       hometown:'St. Pete, FL',
       involvements:'Society of Women Engineers',
       linkedin:'https://www.linkedin.com/in/tuyenguyen/',
@@ -4739,6 +4769,7 @@ return modules;
     }],
     ['Matthew Chou', {
       slug:'matthew-chou',
+      headline:"Incoming @ Apple",
       hometown:'San Jose, CA',
       involvements:'Research',
       linkedin:'https://www.linkedin.com/in/matthew-chou-175413297/',
@@ -4746,6 +4777,7 @@ return modules;
     }],
     ['Vasu Lakshmanan', {
       slug:'vasu-lakshmanan',
+      headline:"Incoming @ PricewaterhouseCoopers",
       hometown:'Shrewsbury, MA',
       involvements:'Accel, GTSF Investments Committee, Undergraduate Consulting Club',
       linkedin:'https://www.linkedin.com/in/vasulakshmanan/',
@@ -4862,8 +4894,13 @@ return modules;
     const origin = previousKey === 'executive-board' ? 'executive-board' : 'members';
     backLink.href = '#' + origin;
     backLink.querySelector('span').textContent = 'Back to ' + directories[origin].title;
-    for (const field of ['major','cohort','hometown','involvements']) {
-      profileView.querySelector('.bio-' + field).textContent = profile[field];
+    const headline = profileView.querySelector('.bio-headline');
+    headline.textContent = profile.headline || profile.major;
+    headline.classList.toggle('placement', !!profile.headline);
+    profileView.querySelector('.bio-details').hidden =
+      !(profile.hometown || profile.positions?.length || profile.involvements);
+    for (const field of ['cohort','hometown','involvements']) {
+      profileView.querySelector('.bio-' + field).textContent = profile[field] || '';
     }
     const positions = profileView.querySelector('.bio-positions');
     positions.textContent = '';
@@ -4884,6 +4921,7 @@ return modules;
       linkedin.setAttribute('aria-label', profile.title + ' on LinkedIn (opens in a new tab)');
     } else {
       linkedin.removeAttribute('href');
+      linkedin.removeAttribute('aria-label');
       linkedin.removeAttribute('aria-label');
     }
     email.hidden = !profile.email;
