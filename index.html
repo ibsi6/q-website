@@ -42,15 +42,17 @@ h1{font-size:clamp(64px,7.8vw,126px);line-height:.95}.hero-description{padding:3
 
 /* One shared illustration connects the five sector names. */
 #tracks {
-  display:grid;grid-template-columns:31% minmax(0,1fr);align-items:center;
-  padding:clamp(54px,6.3vw,116px) var(--pad);
+  display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;
+  column-gap:clamp(24px,3vw,54px);
+  /* Keep the divider full-width and center the artwork with both text columns. */
+  padding-block:clamp(54px,6.3vw,116px);
+  padding-inline:max(var(--pad),calc((100% - 1580px)/2));
   border-bottom:1px solid var(--vertex-divider);
 }
-.sector-intro {max-width:clamp(268px,24vw,410px)}
 .sector-paths {
   display:grid;align-items:stretch;
   grid-template-columns:minmax(0,1fr) max-content;
-  gap:clamp(14px,1.6vw,32px);
+  gap:clamp(16px,2.1vw,40px);
 }
 .sector-art {position:relative;min-width:0}
 .sector-paths canvas {
@@ -73,13 +75,10 @@ h1{font-size:clamp(64px,7.8vw,126px);line-height:.95}.hero-description{padding:3
   .sector-paths ul li:hover {color:#fff}
 }
 @media(max-width:1020px) {
-  #tracks {grid-template-columns:33% minmax(0,1fr)}
-  .sector-intro {padding-right:8px}
   .sector-paths ul {font-size:clamp(20px,2.52vw,25px)}
 }
 @media(max-width:760px) {
   #tracks {grid-template-columns:minmax(0,1fr);gap:28px;padding:48px var(--pad) 40px}
-  .sector-intro {max-width:450px;padding:0}
   .sector-paths {gap:clamp(10px,2.6vw,15px)}
   .sector-paths ul {font-size:clamp(17px,4.65vw,27px)}
   .sector-paths li {min-height:clamp(50px,12.6vw,69px)}
@@ -4581,10 +4580,10 @@ return modules;
     ['Kevin Sinclair', 'Computer Engineering', 'Founding Class'],
     ['Khai Tran', 'Computer Engineering', 'Founding Class'],
     ['Kevin Luo', 'Computer Engineering', 'Founding Class'],
-    ['Eric Nguyen', 'Electrical Engineering & Computer Science', 'Founding Class'],
-    ['Selina Fang', 'Computer Science & Mathematics', 'Founding Class'],
     ['Joyce Wang', 'Electrical Engineering', 'Founding Class'],
     ['Anshul Gokul', 'Computer Science & Mathematics', 'Founding Class'],
+    ['Eric Nguyen', 'Electrical Engineering & Computer Science', 'Founding Class'],
+    ['Selina Fang', 'Computer Science & Mathematics', 'Founding Class'],
     ['Vinay Singamsetty', 'Computer Science', 'Founding Class'],
     ['Tuyen Nguyen', 'Computer Science & Mathematics', 'Founding Class'],
     ['Matthew Chou', 'Electrical Engineering', 'Founding Class']
@@ -4662,6 +4661,13 @@ return modules;
       linkedin:'https://www.linkedin.com/in/ethanc27/',
       email:'ec@gatech.edu'
     }],
+    ['Niki Hu', {
+      slug:'niki-hu',
+      hometown:'Hangzhou',
+      involvements:'',
+      linkedin:'https://www.linkedin.com/in/niki-hu/',
+      email:'niki.hu04@gmail.com'
+    }],
     ['Kevin Sinclair', {
       slug:'kevin-sinclair',
       hometown:'Lawrenceville, GA',
@@ -4669,12 +4675,26 @@ return modules;
       linkedin:'https://www.linkedin.com/in/kevinbui05',
       email:'kbui39@gatech.edu'
     }],
+    ['Khai Tran', {
+      slug:'khai-tran',
+      hometown:'Sandy Springs, GA',
+      involvements:'SiliconJackets',
+      linkedin:'https://www.linkedin.com/in/khai-tran-509212265',
+      email:'ktran333@gatech.edu'
+    }],
     ['Kevin Luo', {
       slug:'kevin-luo',
       hometown:'Chandler, AZ',
       involvements:'SiliconJackets',
       linkedin:'https://www.linkedin.com/in/kevin-luo7/',
       email:'kluo78@gatech.edu'
+    }],
+    ['Eric Nguyen', {
+      slug:'eric-nguyen',
+      hometown:'San Jose, CA',
+      involvements:'',
+      linkedin:'https://www.linkedin.com/in/ericnguyen6/',
+      email:'eric_nguyen@berkeley.edu'
     }],
     ['Vinay Singamsetty', {
       slug:'vinay-singamsetty',
