@@ -1021,7 +1021,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <tr><th scope="col">Company</th><th scope="col">Location</th></tr>
         </thead>
         <tbody>
-          <!-- Each row represents one placement, including repeat employers. -->
+          <!-- One source row per placement. Matching companies in the same city are combined for display. -->
           <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
           <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
           <tr><th scope="row">Susquehanna International Group</th><td>Bala-Cynwyd, PA</td></tr>
@@ -4950,16 +4950,30 @@ return modules;
     const pixelRatio = () => Math.min(2,window.devicePixelRatio||1);
     const coarse = matchMedia('(pointer: coarse)').matches;
 
-    // Count placements from the table, including multiple offers at one company.
+    // Keep the first row for each employer and city, preserving the table order.
+    const groups = new Map();
     for (const row of rows) {
+      const company = row.cells[0].textContent.trim();
       const name = row.cells[1].textContent.trim();
+      const key = JSON.stringify([company,name]);
+      const group = groups.get(key);
+      if (group) {
+        group.count++;
+        row.remove();
+      } else {
+        groups.set(key,{row,name,count:1});
+      }
+    }
+    for (const {row,name,count} of groups.values()) {
+      if (count > 1) row.cells[0].append(' (' + count + 'x)');
       if (!geo.cities[name]) continue;
       if (!byName.has(name)) {
         const [x,y] = geo.cities[name];
-        byName.set(name,{name,x,y,state:name.split(', ')[1],rows:[]});
+        byName.set(name,{name,x,y,state:name.split(', ')[1],rows:[],count:0});
       }
       const city = byName.get(name);
       city.rows.push(row);
+      city.count += count;
     }
     const cities = [...byName.values()];
     const states = new Set(cities.map(city => city.state));
@@ -4991,7 +5005,7 @@ return modules;
     }
     function connect(button, city, zone) {
       button.type = 'button';
-      button.setAttribute('aria-label',city.name+', '+countText(city.rows.length));
+      button.setAttribute('aria-label',city.name+', '+countText(city.count));
       button.setAttribute('aria-pressed','false');
       button.addEventListener('focus',()=>preview(city));
       button.addEventListener('blur',()=>preview(null));
@@ -5419,7 +5433,7 @@ return modules;
         const phase = time*.52 + c.y*.027;
         const pulse = phase%1;
         const r = (w<500 ? .64 : .91) * (selected ? 1.85 : 1);
-        const amount = selected ? spark.length : 37+4*c.rows.length;
+        const amount = selected ? spark.length : Math.min(spark.length,37+4*c.count);
         ctx.fillStyle=selected ? c.selectedGlow : c.glow;
         ctx.fillRect(c.px-14*r,c.py-14*r,28*r,28*r);
         ctx.fillStyle='#fff';
