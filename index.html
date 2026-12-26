@@ -2,6 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>
+    (() => {
+      function openFocusRoom(event) {
+        const room = /^#focus-([0-9a-f]{6})$/i.exec(location.hash);
+        if (!room) return;
+        if (event) event.stopImmediatePropagation();
+        location.replace('https://vertex-focus-room.promisingagave8.chatgpt.site/#focus-' + room[1].toUpperCase());
+      }
+      window.addEventListener('hashchange', openFocusRoom);
+      openFocusRoom();
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#141414">
   <meta name="description" content="Vertex — An invite-only career community at Georgia Tech, focused on hardware, software development, and quant.">
