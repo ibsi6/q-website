@@ -4,14 +4,67 @@
   <meta charset="utf-8">
   <script>
     (() => {
-      function openFocusRoom(event) {
-        const room = /^#focus-([0-9a-f]{6})$/i.exec(location.hash);
-        if (!room) return;
-        if (event) event.stopImmediatePropagation();
-        location.replace('https://vertex-focus-room.promisingagave8.chatgpt.site/#focus-' + room[1].toUpperCase());
+      const origin = 'https://vertex-focus-room.promisingagave8.chatgpt.site';
+      function route() {
+        const match = /^#focus(?:-([0-9a-f]{6}))?$/i.exec(location.hash);
+        return match ? '#focus' + (match[1] ? '-' + match[1].toUpperCase() : '') : '';
       }
-      window.addEventListener('hashchange', openFocusRoom);
-      openFocusRoom();
+
+      let active = route();
+      // The regular Vertex router still handles all navigation within the website.
+      window.addEventListener('hashchange', event => {
+        const next = route();
+        if (!active && !next) return;
+        event.stopImmediatePropagation();
+        if (next !== active) location.reload();
+      });
+      if (!active) return;
+
+      const root = document.documentElement;
+      root.setAttribute('data-vertex-focus', '');
+      root.style.cssText = 'background:#141414!important;overflow:hidden!important';
+      const gate = document.createElement('style');
+      gate.textContent = 'html[data-vertex-focus] body{display:none!important}';
+      document.head.append(gate);
+
+      document.addEventListener('DOMContentLoaded', () => {
+        if (active !== route()) return;
+        if (active !== location.hash) history.replaceState(history.state, '', active);
+        document.title = 'Vertex Focus';
+        const frame = document.createElement('iframe');
+        frame.title = 'Vertex Focus';
+        frame.allow = 'fullscreen; autoplay; clipboard-write';
+        frame.referrerPolicy = 'origin';
+        frame.style.cssText = 'display:block;position:fixed;inset:0;width:100%;height:100%;border:0;background:#141414';
+        frame.src = origin + '/' + (active === '#focus' ? '' : active);
+
+        // Keep a direct way in if the browser blocks embedded pages.
+        const fallback = document.createElement('a');
+        fallback.textContent = 'open timer';
+        fallback.href = frame.src;
+        fallback.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);color:#eee;font:15px system-ui;background:#141414;padding:10px 16px;border-radius:6px';
+        const timeout = setTimeout(() => document.body.append(fallback), 12000);
+        window.addEventListener('message', event => {
+          if (event.origin !== origin || event.source !== frame.contentWindow || route() !== active) return;
+          const message = event.data;
+          if (message?.type === 'vertex-focus:title' && typeof message.title === 'string'
+              && message.title.length <= 80 && message.title.endsWith('Vertex Focus')) {
+            document.title = message.title;
+          } else if (message?.type === 'vertex-focus:room' && typeof message.code === 'string'
+              && (message.code === '' || /^[0-9A-F]{6}$/.test(message.code))) {
+            const next = message.code ? '#focus-' + message.code : '#focus';
+            if (next !== active) {
+              history.replaceState(history.state, '', next);
+              active = next;
+            }
+          } else return;
+          clearTimeout(timeout);
+          fallback.remove();
+        });
+        document.head.querySelectorAll('style').forEach(style => style.remove());
+        document.body.style.cssText = 'margin:0;overflow:hidden;background:#141414';
+        document.body.replaceChildren(frame);
+      }, {once:true});
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1190,6 +1243,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script>
 (() => {
   'use strict';
+  if (document.documentElement.hasAttribute('data-vertex-focus')) return;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let paused = reducedMotion.matches;
   const toggle = document.querySelector('.motion-toggle');
