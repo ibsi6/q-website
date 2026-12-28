@@ -4769,8 +4769,8 @@ return modules;
     ['Chris Vuong', {
       slug:'chris-vuong',
       headline:"Incoming HFT FPGA Engineer",
-      previousEmployer:"Lockheed Martin, Cisco",
-      previousLabel:"Previously @",
+      previousEmployer:"Lockheed Martin, Cisco, Advanced Micro Devices (AMD)",
+      previousLabel:"",
       hometown:'San Jose, CA',
       positions:['President (Current)', 'Hardware (ASIC/FPGA) Sector Head'],
       involvements:'Vietnamese Student Association',
@@ -5075,7 +5075,8 @@ return modules;
     const previous = profileView.querySelector('.bio-previous');
     previous.hidden = !profile.previousEmployer;
     const employers = document.createElement('span');
-    previous.replaceChildren((profile.previousLabel || 'Previously at') + ' ', employers);
+    const label = profile.previousLabel ?? 'Previously at';
+    previous.replaceChildren(label ? label + ' ' : '', employers);
     const companies = profile.previousEmployer?.split(', ') || [];
     companies.forEach((company, index) => {
       if (index) employers.append(' ');
